@@ -63,4 +63,11 @@ const listIssuesQuerySchema = z.object({
   limit: z.coerce.number().int().positive().max(100).optional().default(20),
 });
 
-module.exports = { createIssueSchema, updateStatusSchema, listIssuesQuerySchema };
+const queueIssuesQuerySchema = z.object({
+  status: z.enum(['pending', 'open', 'in_progress', 'resolved', 'rejected']).optional(),
+  assignedToMe: z.enum(['true', 'false']).optional().default('false'),
+  page: z.coerce.number().int().positive().optional().default(1),
+  limit: z.coerce.number().int().positive().max(100).optional().default(20),
+});
+
+module.exports = { createIssueSchema, updateStatusSchema, listIssuesQuerySchema, queueIssuesQuerySchema };

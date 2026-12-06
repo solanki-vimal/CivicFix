@@ -8,6 +8,7 @@ const router = express.Router();
 const {
   createIssue,
   getIssues,
+  getQueueIssues,
   getMyIssues,
   getIssueById,
   updateIssueStatus,
@@ -23,6 +24,7 @@ const {
   createIssueSchema,
   updateStatusSchema,
   listIssuesQuerySchema,
+  queueIssuesQuerySchema,
 } = require('../validators/issueValidators');
 
 router.post(
@@ -34,6 +36,7 @@ router.post(
   createIssue
 );
 router.get('/', validateQuery(listIssuesQuerySchema), getIssues);
+router.get('/queue', protect, authorize('staff', 'dept_admin'), validateQuery(queueIssuesQuerySchema), getQueueIssues);
 router.get('/mine', protect, authorize('citizen'), getMyIssues);
 router.get('/analytics/summary', protect, authorize('super_admin'), getIssueAnalyticsSummary);
 router.get('/:id', getIssueById);

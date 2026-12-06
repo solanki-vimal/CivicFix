@@ -11,6 +11,15 @@ export const getIssues = async (filters = {}) => {
   return data; // { success, data: [...issues], pagination }
 };
 
+// Staff and department admins: the backend scopes this queue to the signed-in
+// user's department and, optionally, to issues assigned to that user.
+export const getQueueIssues = async ({ status, assignedToMe, page, limit } = {}) => {
+  const { data } = await axiosClient.get('/issues/queue', {
+    params: { status, assignedToMe: assignedToMe ? 'true' : undefined, page, limit },
+  });
+  return data;
+};
+
 export const getIssueById = async (id) => {
   const { data } = await axiosClient.get(`/issues/${id}`);
   return data; // { success, data: { ...issue, statusHistory } }

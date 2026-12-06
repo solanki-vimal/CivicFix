@@ -118,6 +118,28 @@ const getIssues = asyncHandler(async (req, res) => {
   });
 });
 
+// Department queue is private and derives its department from the signed-in
+// staff/admin account. Clients can narrow to issues assigned to themselves,
+// but can never choose another department or assignee.
+const getQueueIssues = asyncHandler(async (req, res, next) => {
+  if (!req.user.department) {
+    return next(new AppError('Your account is not assigned to a department', 403));
+  }
+
+  const { status, assignedToMe, page, limit } = req.query;
+  const filter = { department: req.user.department };
+  if (status) filter.status = status;
+  if (assignedToMe === 'true') filter.assignedTo = req.user._id;
+
+  const skip = (page - 1) * limit;
+  const [issues, total] = await Promise.all([
+    populateIssueRefs(Issue.find(filter).sort({ createdAt: -1 }).skip(skip).limit(limit)),
+    Issue.countDocuments(filter),
+  ]);
+
+  res.status(200).json({ success: true, data: issues, pagination: { page, limit, total } });
+});
+
 // @desc   The logged-in citizen's own reported issues
 // @route  GET /api/issues/mine
 // @access Citizen
@@ -345,6 +367,7 @@ const getIssueAnalyticsSummary = asyncHandler(async (req, res) => {
 module.exports = {
   createIssue,
   getIssues,
+  getQueueIssues,
   getMyIssues,
   getIssueById,
   updateIssueStatus,
