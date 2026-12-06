@@ -30,10 +30,14 @@ const login = (req, res, next) => {
     if (err) return next(err);
     if (!user) return next(new AppError((info && info.message) || 'Invalid email or password', 401));
 
-    user.lastLogin = new Date();
-    await user.save();
+    try {
+      user.lastLogin = new Date();
+      await user.save();
 
-    sendTokenResponse(user, 200, res);
+      sendTokenResponse(user, 200, res);
+    } catch (error) {
+      next(error);
+    }
   })(req, res, next);
 };
 
@@ -57,13 +61,17 @@ const googleCallback = (req, res, next) => {
       return res.redirect(`${process.env.CLIENT_URL}/login?error=${reason}`);
     }
 
-    user.lastLogin = new Date();
-    await user.save();
+    try {
+      user.lastLogin = new Date();
+      await user.save();
 
-    const token = generateToken(user._id);
-    res.cookie('token', token, cookieOptions());
+      const token = generateToken(user._id);
+      res.cookie('token', token, cookieOptions());
 
-    res.redirect(process.env.CLIENT_URL);
+      res.redirect(process.env.CLIENT_URL);
+    } catch (error) {
+      next(error);
+    }
   })(req, res, next);
 };
 
