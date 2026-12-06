@@ -52,16 +52,20 @@ const updateStatusSchema = z
 
 // GET /api/issues query params — everything arrives as a string, so
 // z.coerce is used for anything numeric.
-const listIssuesQuerySchema = z.object({
-  category: objectId.optional(),
-  status: z.enum(['pending', 'open', 'in_progress', 'resolved', 'rejected']).optional(),
-  department: objectId.optional(),
-  lng: z.coerce.number().min(-180).max(180).optional(),
-  lat: z.coerce.number().min(-90).max(90).optional(),
-  radius: z.coerce.number().positive().max(50000).optional().default(5000), // meters, default 5km
-  page: z.coerce.number().int().positive().optional().default(1),
-  limit: z.coerce.number().int().positive().max(100).optional().default(20),
-});
+const listIssuesQuerySchema = z
+  .object({
+    category: objectId.optional(),
+    status: z.enum(['pending', 'open', 'in_progress', 'resolved', 'rejected']).optional(),
+    department: objectId.optional(),
+    lng: z.coerce.number().min(-180).max(180).optional(),
+    lat: z.coerce.number().min(-90).max(90).optional(),
+    radius: z.coerce.number().positive().max(50000).optional().default(5000), // meters, default 5km
+    page: z.coerce.number().int().positive().optional().default(1),
+    limit: z.coerce.number().int().positive().max(100).optional().default(20),
+  })
+  .refine((query) => (query.lng === undefined) === (query.lat === undefined), {
+    message: 'Longitude and latitude must be provided together',
+  });
 
 const queueIssuesQuerySchema = z.object({
   status: z.enum(['pending', 'open', 'in_progress', 'resolved', 'rejected']).optional(),
