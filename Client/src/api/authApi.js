@@ -30,7 +30,7 @@ export const forgotPassword = async (email) => {
 };
 
 export const resetPassword = async (token, password) => {
-  const { data } = await axiosClient.post(`/auth/reset-password/${token}`, { password });
+  const { data } = await axiosClient.post(`/auth/reset-password/${encodeURIComponent(token)}`, { password });
   return data;
 };
 

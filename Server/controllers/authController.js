@@ -1,11 +1,13 @@
 
 const crypto = require('crypto');
+const mongoose = require('mongoose');
 const passport = require('passport');
 const asyncHandler = require('express-async-handler');
 const User = require('../models/User');
 const AppError = require('../utils/AppError');
 const { generateToken, sendTokenResponse, cookieOptions } = require('../utils/generateToken');
-const { sendPasswordResetEmail } = require('../utils/sendEmail');
+const { buildPasswordResetEmail } = require('../utils/sendEmail');
+const { enqueueEmail } = require('../services/emailQueue');
 const { disconnectUserSockets } = require('../config/socket');
 
 // @desc   Register a new citizen account
@@ -104,7 +106,7 @@ const getMe = asyncHandler(async (req, res) => {
   });
 });
 
-// @desc   Send a signed, time-limited password reset link via Resend
+// @desc   Send a signed, time-limited password reset link via configured email provider
 // @route  POST /api/auth/forgot-password
 // @access Public
 const forgotPassword = asyncHandler(async (req, res) => {
@@ -115,20 +117,17 @@ const forgotPassword = asyncHandler(async (req, res) => {
   // so this endpoint can't be used to enumerate registered emails.
   if (user) {
     const rawToken = crypto.randomBytes(32).toString('hex');
-    user.resetPasswordToken = crypto.createHash('sha256').update(rawToken).digest('hex');
-    user.resetPasswordExpires = Date.now() + 60 * 60 * 1000; // 1 hour
-    await user.save({ validateBeforeSave: false });
-
     const resetUrl = `${process.env.CLIENT_URL}/reset-password/${rawToken}`;
-
+    const session = await mongoose.startSession();
     try {
-      await sendPasswordResetEmail(user.email, resetUrl);
-    } catch (error) {
-      // Don't leave a dangling, unusable token if the email failed to send
-      user.resetPasswordToken = null;
-      user.resetPasswordExpires = null;
-      await user.save({ validateBeforeSave: false });
-      throw error;
+      await session.withTransaction(async () => {
+        user.resetPasswordToken = crypto.createHash('sha256').update(rawToken).digest('hex');
+        user.resetPasswordExpires = Date.now() + 60 * 60 * 1000; // 1 hour
+        await user.save({ session, validateBeforeSave: false });
+        await enqueueEmail(buildPasswordResetEmail(user.email, resetUrl), { session });
+      });
+    } finally {
+      await session.endSession();
     }
   }
 

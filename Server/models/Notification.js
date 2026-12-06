@@ -1,4 +1,4 @@
-// In-app notification entries. One of the four parallel notification
+// In-app notification entries, scoped to the user who should receive them.
 
 const mongoose = require('mongoose');
 
@@ -32,7 +32,8 @@ const notificationSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
-// Fast "unread count" + paginated list retrieval per user
+// The list is sorted by createdAt; unread count is a separate user/read query.
+notificationSchema.index({ user: 1, createdAt: -1 });
 notificationSchema.index({ user: 1, isRead: 1, createdAt: -1 });
 
 module.exports = mongoose.model('Notification', notificationSchema);

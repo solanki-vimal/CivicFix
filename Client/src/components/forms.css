@@ -102,6 +102,23 @@
   color: var(--color-ink-muted);
 }
 
+.form-forgot-link {
+  margin: -8px 0 16px;
+  font-size: 0.88rem;
+  text-align: right;
+}
+
+.form-forgot-link a,
+.form-footer-link a,
+.auth-result a {
+  color: var(--color-brand);
+  font-weight: 600;
+}
+
+.auth-result p {
+  line-height: 1.6;
+}
+
 .form-banner-error {
   background: #fbeae8;
   border: 1px solid var(--color-danger);

@@ -2,6 +2,7 @@
 
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import NotificationBell from './NotificationBell';
 import './Navbar.css';
 
 export default function Navbar() {
@@ -32,6 +33,7 @@ export default function Navbar() {
         )}
         {isAuthenticated ? (
           <>
+            <NotificationBell />
             {/* Plain text, not a link — there's no dashboard/account page
                 to send this to yet. Revisit once Phase 9 adds one. */}
             {user.role === 'citizen' && <Link to="/my-reports">My reports</Link>}

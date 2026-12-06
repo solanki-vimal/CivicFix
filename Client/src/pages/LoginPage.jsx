@@ -63,6 +63,7 @@ export default function LoginPage() {
           error={errors.password}
           {...register('password')}
         />
+        <p className="form-forgot-link"><Link to="/forgot-password">Forgot password?</Link></p>
         <button type="submit" className="btn btn-primary" disabled={isSubmitting}>
           {isSubmitting ? 'Logging in…' : 'Log in'}
         </button>
@@ -71,8 +72,6 @@ export default function LoginPage() {
       <div className="form-divider">or</div>
       <GoogleButton />
 
-      {/* No "Forgot password?" link yet,
-          the reset-password UI will be implemented in Phase 11. */}
       <p className="form-footer-link">
         Don't have an account? <Link to="/signup">Sign up</Link>
       </p>

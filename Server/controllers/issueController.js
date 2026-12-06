@@ -11,10 +11,21 @@ const Issue = require('../models/Issue');
 const IssueVote = require('../models/IssueVote');
 const User = require('../models/User');
 const StatusHistory = require('../models/StatusHistory');
+const Notification = require('../models/Notification');
+const EmailOutbox = require('../models/EmailOutbox');
 const AppError = require('../utils/AppError');
 const { resolveDepartmentForCategory } = require('./categoryController');
 const { uploadIssueImages } = require('../utils/uploadToCloudinary');
-const { emitToIssueAdmins, emitToIssueRoom } = require('../config/socket');
+const { emitToIssueAdmins, emitToIssueRoom, emitToUser } = require('../config/socket');
+const { buildIssueStatusEmail } = require('../utils/sendEmail');
+
+const STATUS_LABELS = {
+  pending: 'Pending',
+  open: 'Open',
+  in_progress: 'In Progress',
+  resolved: 'Resolved',
+  rejected: 'Rejected',
+};
 
 const populateIssueRefs = (query) =>
   query
@@ -205,6 +216,7 @@ const updateIssueStatus = asyncHandler(async (req, res, next) => {
   const session = await mongoose.startSession();
   let issueId;
   let statusEvent;
+  let notificationPayload;
 
   try {
     await session.withTransaction(async () => {
@@ -275,6 +287,36 @@ const updateIssueStatus = asyncHandler(async (req, res, next) => {
           toStatus: status,
           changedAt: new Date(),
         };
+
+        const message = `“${issue.title}” changed from ${STATUS_LABELS[fromStatus] || fromStatus} to ${STATUS_LABELS[status] || status}.`;
+        const [notification] = await Notification.create(
+          [{
+            user: issue.reportedBy,
+            type: 'status_change',
+            issue: issue._id,
+            message,
+          }],
+          { session }
+        );
+        notificationPayload = notification.toObject();
+
+        const reporter = await User.findById(issue.reportedBy)
+          .select('name email isActive')
+          .session(session);
+        if (reporter?.isActive && reporter.email) {
+          const emailMessage = buildIssueStatusEmail({
+            to: reporter.email,
+            recipientName: reporter.name,
+            issueTitle: issue.title,
+            issueId: issue._id,
+            fromStatus,
+            toStatus: status,
+          });
+          await EmailOutbox.create(
+            [{ ...emailMessage, notification: notification._id, nextAttemptAt: new Date() }],
+            { session }
+          );
+        }
       }
       issueId = issue._id;
     });
@@ -283,6 +325,7 @@ const updateIssueStatus = asyncHandler(async (req, res, next) => {
   }
 
   if (statusEvent) emitToIssueRoom(issueId, 'statusUpdate', statusEvent);
+  if (notificationPayload) emitToUser(notificationPayload.user, 'notification:new', notificationPayload);
 
   const populated = await populateIssueRefs(Issue.findById(issueId));
   res.status(200).json({ success: true, message: 'Status updated', data: populated });

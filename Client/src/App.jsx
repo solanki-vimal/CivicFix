@@ -5,6 +5,8 @@ import RequireRole from './components/RequireRole';
 import PublicOnlyRoute from './components/PublicOnlyRoute';
 import LoginPage from './pages/LoginPage';
 import SignupPage from './pages/SignupPage';
+import ForgotPasswordPage from './pages/ForgotPasswordPage';
+import ResetPasswordPage from './pages/ResetPasswordPage';
 import IssueFeedPage from './pages/IssueFeedPage';
 import IssueDetailPage from './pages/IssueDetailPage';
 import ReportIssuePage from './pages/ReportIssuePage';
@@ -24,6 +26,8 @@ export default function App() {
           without logging in.  */}
       <Route path="/" element={<IssueFeedPage />} />
       <Route path="/issues/:id" element={<IssueDetailPage />} />
+      <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+      <Route path="/reset-password/:token" element={<ResetPasswordPage />} />
 
       <Route element={<PublicOnlyRoute />}>
         <Route path="/login" element={<LoginPage />} />

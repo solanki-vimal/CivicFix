@@ -12,10 +12,13 @@ const helmet = require('helmet');
 const cookieParser = require('cookie-parser');
 const passport = require('passport');
 const mongoose = require('mongoose');
+const Notification = require('./models/Notification');
+const EmailOutbox = require('./models/EmailOutbox');
 const connectDB = require('./config/db');
 const { init: initSocket } = require('./config/socket');
 const { notFound, errorHandler } = require('./middleware/errorHandler');
 const { generalLimiter } = require('./middleware/rateLimiter');
+const { startEmailOutboxWorker } = require('./services/emailOutboxWorker');
 
 // Load Passport strategies (Local + Google) — must be required after passport itself
 require('./config/passport');
@@ -61,6 +64,7 @@ app.use('/api/categories', require('./routes/categoryRoutes'));
 app.use('/api/issues', require('./routes/issueRoutes'));
 app.use('/api/users', require('./routes/userRoutes'));
 app.use('/api/analytics', require('./routes/analyticsRoutes'));
+app.use('/api/notifications', require('./routes/notificationRoutes'));
 
 // Liveness is independent of MongoDB so orchestrators can distinguish a
 // running process from one that is ready to serve database-backed requests.
@@ -100,12 +104,19 @@ const startServer = async () => {
     // 1. Establish Database Connection
     await connectDB();
 
+    // These collections are written inside transactions; ensure the MongoDB
+    // collections and their indexes exist before accepting status changes.
+    await Promise.all([Notification.init(), EmailOutbox.init()]);
+
     // 2. Wrap Express in a raw http.Server — Socket.io needs to attach to
     //    this directly, it can't attach to the Express app object itself.
     const httpServer = http.createServer(app);
 
     // 3. Initialize Socket.io on the same server
     initSocket(httpServer);
+
+    // Deliver queued emails and retry transient provider failures.
+    startEmailOutboxWorker();
 
     // 4. Start Express Server listening
     const server = httpServer.listen(PORT, () => {
