@@ -8,7 +8,6 @@ const requiredEnvVars = [
   'NODE_ENV',
   'CLIENT_URL',
   'MONGO_URI',
-  'SESSION_SECRET',
   'JWT_SECRET',
   'JWT_EXPIRES_IN',
   'GOOGLE_CLIENT_ID',

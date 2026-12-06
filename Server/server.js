@@ -10,9 +10,8 @@ const http = require('http');
 const cors = require('cors');
 const helmet = require('helmet');
 const cookieParser = require('cookie-parser');
-const session = require('express-session');
 const passport = require('passport');
-const { MongoStore } = require('connect-mongo');
+const mongoose = require('mongoose');
 const connectDB = require('./config/db');
 const { init: initSocket } = require('./config/socket');
 const { notFound, errorHandler } = require('./middleware/errorHandler');
@@ -46,23 +45,6 @@ app.use(generalLimiter);
 // Cookie Parser is required to parse req.cookies.token for JWT auth
 app.use(cookieParser());
 
-// Server-side session middleware backed by MongoDB store
-app.use(
-  session({
-    secret: process.env.SESSION_SECRET || 'fallback_session_secret_for_local_dev',
-    resave: false,
-    saveUninitialized: false,
-    store: MongoStore.create({
-      mongoUrl: process.env.MONGO_URI,
-    }),
-    cookie: {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      maxAge: 24 * 60 * 60 * 1000, // 1 day
-    },
-  })
-);
-
 // Body parsers
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
@@ -80,14 +62,28 @@ app.use('/api/issues', require('./routes/issueRoutes'));
 app.use('/api/users', require('./routes/userRoutes'));
 app.use('/api/analytics', require('./routes/analyticsRoutes'));
 
-// Basic health check route — confirms the server is up and DB is connected
-app.get('/health', (req, res) => {
-  res.json({
+// Liveness is independent of MongoDB so orchestrators can distinguish a
+// running process from one that is ready to serve database-backed requests.
+app.get('/health/live', (req, res) => {
+  res.status(200).json({
     status: 'UP',
     timestamp: new Date(),
     environment: process.env.NODE_ENV,
   });
 });
+
+const reportReadiness = (req, res) => {
+  const databaseReady = mongoose.connection.readyState === 1;
+  res.status(databaseReady ? 200 : 503).json({
+    status: databaseReady ? 'UP' : 'DOWN',
+    database: databaseReady ? 'connected' : 'disconnected',
+    timestamp: new Date(),
+    environment: process.env.NODE_ENV,
+  });
+};
+
+app.get('/health/ready', reportReadiness);
+app.get('/health', reportReadiness); // retain the existing endpoint as readiness
 
 // ─── Error Handlers ───────────────────────────────────────────────────────────
 
