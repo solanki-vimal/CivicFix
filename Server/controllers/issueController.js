@@ -288,20 +288,28 @@ const updateIssueStatus = asyncHandler(async (req, res, next) => {
 // @route  PATCH /api/issues/:id/upvote
 // @access Citizen
 const toggleUpvote = asyncHandler(async (req, res, next) => {
-  const issue = await Issue.findById(req.params.id);
+  const userId = req.user._id;
+  const issue = await Issue.findOneAndUpdate(
+    { _id: req.params.id },
+    [
+      {
+        $set: {
+          upvotes: {
+            $cond: [
+              { $in: [userId, { $ifNull: ['$upvotes', []] }] },
+              { $setDifference: [{ $ifNull: ['$upvotes', []] }, [userId]] },
+              { $concatArrays: [{ $ifNull: ['$upvotes', []] }, [userId]] },
+            ],
+          },
+        },
+      },
+    ],
+    { new: true }
+  ).select('upvotes');
+
   if (!issue) {
     return next(new AppError('Issue not found', 404));
   }
-
-  const userId = String(req.user._id);
-  const alreadyUpvoted = issue.upvotes.some((id) => String(id) === userId);
-
-  if (alreadyUpvoted) {
-    issue.upvotes.pull(req.user._id);
-  } else {
-    issue.upvotes.push(req.user._id);
-  }
-  await issue.save();
 
   res.status(200).json({ success: true, data: { upvoteCount: issue.upvotes.length } });
 });
