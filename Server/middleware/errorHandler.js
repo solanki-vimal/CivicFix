@@ -55,6 +55,12 @@ const errorHandler = (error, req, res, next) => {
     message = 'Token expired';
   }
 
+  // Keep operational errors useful to callers, but don't expose internal
+  // exception messages (for example database or provider errors) in 5xx APIs.
+  if (statusCode >= 500 && !error.isOperational) {
+    message = 'Internal Server Error';
+  }
+
   res.status(statusCode);
 
   console.error(`[Error Handler] ${error.stack}`);
