@@ -8,16 +8,13 @@ import UpvoteButton from '../components/UpvoteButton';
 import CommentSection from '../components/CommentSection';
 import IssueStatusPanel from '../components/IssueStatusPanel';
 import * as issueApi from '../api/issueApi';
-import { useAuth } from '../context/AuthContext';
 import { useSocket } from '../context/SocketContext';
 import { formatRelativeTime } from '../utils/formatRelativeTime';
-import { idOf } from '../utils/ids';
 import { PRIORITY_LABELS } from '../utils/issueManagement';
 import './IssueDetailPage.css';
 
 export default function IssueDetailPage() {
   const { id } = useParams();
-  const { user } = useAuth();
   const { joinIssueRoom, leaveIssueRoom, socket } = useSocket();
   const [issue, setIssue] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -58,13 +55,11 @@ export default function IssueDetailPage() {
     return () => socket.off('statusUpdate', handleStatusUpdate);
   }, [socket, id, fetchIssue]);
 
-  const handleUpvoteUpdate = (newCount, wasAdded) => {
+  const handleUpvoteUpdate = (newCount, hasUpvoted) => {
     setIssue((prev) => ({
       ...prev,
       upvoteCount: newCount,
-      upvotes: wasAdded
-        ? [...(prev.upvotes || []), user.id]
-        : (prev.upvotes || []).filter((voter) => idOf(voter) !== user.id),
+      hasUpvoted,
     }));
   };
 

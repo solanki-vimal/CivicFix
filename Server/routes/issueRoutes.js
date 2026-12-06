@@ -1,6 +1,5 @@
-// IMPORTANT: both GET /mine and GET /analytics/summary are registered
-// before GET /:id — otherwise Express would match "mine" or "analytics"
-// against the :id param pattern and never reach the dedicated handlers.
+// IMPORTANT: GET /mine is registered before GET /:id so the fixed route
+// doesn't get interpreted as an issue identifier.
 
 const express = require('express');
 const router = express.Router();
@@ -12,8 +11,8 @@ const {
   getMyIssues,
   getIssueById,
   updateIssueStatus,
+  getUpvoteState,
   toggleUpvote,
-  getIssueAnalyticsSummary,
 } = require('../controllers/issueController');
 
 const { protect, authorize } = require('../middleware/auth');
@@ -38,7 +37,7 @@ router.post(
 router.get('/', validateQuery(listIssuesQuerySchema), getIssues);
 router.get('/queue', protect, authorize('staff', 'dept_admin'), validateQuery(queueIssuesQuerySchema), getQueueIssues);
 router.get('/mine', protect, authorize('citizen'), getMyIssues);
-router.get('/analytics/summary', protect, authorize('super_admin'), getIssueAnalyticsSummary);
+router.get('/:id/upvote', protect, authorize('citizen'), getUpvoteState);
 router.get('/:id', getIssueById);
 router.patch(
   '/:id/status',

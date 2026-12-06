@@ -8,6 +8,7 @@
 const asyncHandler = require('express-async-handler');
 const mongoose = require('mongoose');
 const Issue = require('../models/Issue');
+const IssueVote = require('../models/IssueVote');
 const User = require('../models/User');
 const StatusHistory = require('../models/StatusHistory');
 const AppError = require('../utils/AppError');
@@ -288,136 +289,63 @@ const updateIssueStatus = asyncHandler(async (req, res, next) => {
   res.status(200).json({ success: true, message: 'Status updated', data: populated });
 });
 
-// @desc   Toggle upvote — adds or removes the current user from the upvotes array
+// @desc   Check whether the current citizen has voted on this issue
+// @route  GET /api/issues/:id/upvote
+// @access Citizen
+const getUpvoteState = asyncHandler(async (req, res, next) => {
+  const issueExists = await Issue.exists({ _id: req.params.id });
+  if (!issueExists) return next(new AppError('Issue not found', 404));
+
+  const hasUpvoted = !!(await IssueVote.exists({ issue: req.params.id, user: req.user._id }));
+  res.status(200).json({ success: true, data: { hasUpvoted } });
+});
+
+// @desc   Toggle a vote stored separately from the issue document
 // @route  PATCH /api/issues/:id/upvote
 // @access Citizen
 const toggleUpvote = asyncHandler(async (req, res, next) => {
-  const userId = req.user._id;
-  const issue = await Issue.findOneAndUpdate(
-    { _id: req.params.id },
-    [
-      {
-        $set: {
-          upvotes: {
-            $cond: [
-              { $in: [userId, { $ifNull: ['$upvotes', []] }] },
-              { $setDifference: [{ $ifNull: ['$upvotes', []] }, [userId]] },
-              { $concatArrays: [{ $ifNull: ['$upvotes', []] }, [userId]] },
-            ],
-          },
-        },
-      },
-    ],
-    { new: true }
-  ).select('upvotes');
+  const toggleInTransaction = async () => {
+    const session = await mongoose.startSession();
+    let result;
+    try {
+      await session.withTransaction(async () => {
+        const issue = await Issue.findById(req.params.id).select('upvoteCount').session(session);
+        if (!issue) throw new AppError('Issue not found', 404);
 
-  if (!issue) {
-    return next(new AppError('Issue not found', 404));
+        const existingVote = await IssueVote.findOne({ issue: issue._id, user: req.user._id }).session(session);
+        const count = issue.upvoteCount || 0;
+
+        if (existingVote) {
+          await IssueVote.deleteOne({ _id: existingVote._id }, { session });
+          const upvoteCount = Math.max(0, count - 1);
+          await Issue.updateOne({ _id: issue._id }, { $set: { upvoteCount } }, { session });
+          result = { upvoteCount, hasUpvoted: false };
+        } else {
+          await IssueVote.create([{ issue: issue._id, user: req.user._id }], { session });
+          const upvoteCount = count + 1;
+          await Issue.updateOne({ _id: issue._id }, { $set: { upvoteCount } }, { session });
+          result = { upvoteCount, hasUpvoted: true };
+        }
+      });
+      return result;
+    } finally {
+      await session.endSession();
+    }
+  };
+
+  let result;
+  try {
+    result = await toggleInTransaction();
+  } catch (error) {
+    // A simultaneous request by the same user can hit the unique vote index.
+    // Retry once so the two toggles still settle to the correct final state.
+    if (error.code !== 11000) throw error;
+    result = await toggleInTransaction();
   }
 
-  res.status(200).json({ success: true, data: { upvoteCount: issue.upvotes.length } });
+  res.status(200).json({ success: true, data: result });
 });
 
-
-// @desc   Aggregated city-wide analytics: issues by category/status,
-//         weekly trend (last 12 weeks), average resolution time overall
-//         and per department, and the top 5 unresolved issues by upvotes.
-// @route  GET /api/issues/analytics/summary
-// @access Super Admin
-const getIssueAnalyticsSummary = asyncHandler(async (req, res) => {
-  const twelveWeeksAgo = new Date();
-  twelveWeeksAgo.setDate(twelveWeeksAgo.getDate() - 12 * 7);
-
-  const [byCategoryRaw, byStatusRaw, weeklyTrendRaw, avgResolutionRaw, departmentPerformanceRaw, topUpvotedRaw] =
-    await Promise.all([
-      // Issues by category
-      Issue.aggregate([
-        { $group: { _id: '$category', count: { $sum: 1 } } },
-        { $lookup: { from: 'categories', localField: '_id', foreignField: '_id', as: 'category' } },
-        { $unwind: '$category' },
-        { $project: { _id: 0, category: '$category.name', count: 1 } },
-        { $sort: { count: -1 } },
-      ]),
-      // Issues by status
-      Issue.aggregate([{ $group: { _id: '$status', count: { $sum: 1 } } }]),
-      // Issues per week, last 12 weeks
-      Issue.aggregate([
-        { $match: { createdAt: { $gte: twelveWeeksAgo } } },
-        {
-          $group: {
-            _id: { isoWeek: { $isoWeek: '$createdAt' }, isoYear: { $isoWeekYear: '$createdAt' } },
-            count: { $sum: 1 },
-          },
-        },
-        { $sort: { '_id.isoYear': 1, '_id.isoWeek': 1 } },
-        { $project: { _id: 0, week: '$_id.isoWeek', year: '$_id.isoYear', count: 1 } },
-      ]),
-      // Overall average resolution time, in hours
-      Issue.aggregate([
-        { $match: { status: 'resolved', resolvedAt: { $ne: null } } },
-        { $project: { hours: { $divide: [{ $subtract: ['$resolvedAt', '$createdAt'] }, 3600000] } } },
-        { $group: { _id: null, avgHours: { $avg: '$hours' } } },
-      ]),
-      // Per-department performance: total, resolved, avg resolution hours
-      Issue.aggregate([
-        {
-          $group: {
-            _id: '$department',
-            total: { $sum: 1 },
-            resolved: { $sum: { $cond: [{ $eq: ['$status', 'resolved'] }, 1, 0] } },
-            avgResolutionHours: {
-              $avg: {
-                $cond: [
-                  { $eq: ['$status', 'resolved'] },
-                  { $divide: [{ $subtract: ['$resolvedAt', '$createdAt'] }, 3600000] },
-                  null,
-                ],
-              },
-            },
-          },
-        },
-        { $lookup: { from: 'departments', localField: '_id', foreignField: '_id', as: 'department' } },
-        { $unwind: '$department' },
-        {
-          $project: {
-            _id: 0,
-            department: '$department.name',
-            total: 1,
-            resolved: 1,
-            avgResolutionHours: { $round: [{ $ifNull: ['$avgResolutionHours', 0] }, 1] },
-          },
-        },
-      ]),
-      // Top 5 most-upvoted unresolved issues
-      Issue.aggregate([
-        { $match: { status: { $nin: ['resolved', 'rejected'] } } },
-        { $addFields: { upvoteCount: { $size: '$upvotes' } } },
-        { $sort: { upvoteCount: -1 } },
-        { $limit: 5 },
-        { $project: { _id: 1, title: 1, status: 1, upvoteCount: 1 } },
-      ]),
-    ]);
-
-  // byStatus comes back as an array of { _id, count } — reshape into a flat
-  // object with every status present (even at 0), so the frontend chart
-  // doesn't have to guard against missing keys.
-  const byStatus = { pending: 0, open: 0, in_progress: 0, resolved: 0, rejected: 0 };
-  byStatusRaw.forEach((row) => {
-    byStatus[row._id] = row.count;
-  });
-
-  res.status(200).json({
-    success: true,
-    data: {
-      byCategory: byCategoryRaw,
-      byStatus,
-      weeklyTrend: weeklyTrendRaw,
-      avgResolutionHours: avgResolutionRaw[0] ? Math.round(avgResolutionRaw[0].avgHours * 10) / 10 : 0,
-      departmentPerformance: departmentPerformanceRaw,
-      topUnresolvedByUpvotes: topUpvotedRaw,
-    },
-  });
-});
 
 module.exports = {
   createIssue,
@@ -426,7 +354,6 @@ module.exports = {
   getMyIssues,
   getIssueById,
   updateIssueStatus,
+  getUpvoteState,
   toggleUpvote,
-  getIssueAnalyticsSummary,
-  getIssuesAnalyticsSummary: getIssueAnalyticsSummary,
 };

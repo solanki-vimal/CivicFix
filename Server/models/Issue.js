@@ -82,9 +82,10 @@ const issueSchema = new mongoose.Schema(
       ref: 'User',
       default: null, // expected to reference a user with role 'staff'
     },
-    upvotes: {
-      type: [{ type: mongoose.Schema.Types.ObjectId, ref: 'User' }],
-      default: [],
+    upvoteCount: {
+      type: Number,
+      min: 0,
+      default: 0,
     },
     rejectionReason: {
       type: String,
@@ -130,11 +131,6 @@ issueSchema.index({ reportedBy: 1, createdAt: -1 });
 
 // Staff workload aggregation ($match assignedTo exists, status: in_progress).
 issueSchema.index({ assignedTo: 1, status: 1 });
-
-// Virtual: upvote count without sending the full upvotes array to the client
-issueSchema.virtual('upvoteCount').get(function () {
-  return this.upvotes.length;
-});
 
 issueSchema.set('toJSON', { virtuals: true });
 issueSchema.set('toObject', { virtuals: true });

@@ -27,7 +27,12 @@ export const getIssueById = async (id) => {
 
 export const toggleUpvote = async (id) => {
   const { data } = await axiosClient.patch(`/issues/${id}/upvote`);
-  return data; // { success, data: { upvoteCount } }
+  return data; // { success, data: { upvoteCount, hasUpvoted } }
+};
+
+export const getIssueUpvoteState = async (id) => {
+  const { data } = await axiosClient.get(`/issues/${id}/upvote`);
+  return data; // { success, data: { hasUpvoted } }
 };
 
 export const getComments = async (issueId, { page, limit } = {}) => {

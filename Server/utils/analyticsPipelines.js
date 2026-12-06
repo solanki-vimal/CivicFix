@@ -65,9 +65,7 @@ const departmentPerformance = () => [
 // Unresolved issues that have at least one upvote — a zero-upvote issue
 // isn't "most upvoted" anything, so it would only be noise in this list.
 const topUnresolved = (match) => [
-  { $match: { ...match, status: { $in: UNRESOLVED } } },
-  { $addFields: { upvoteCount: { $size: { $ifNull: ['$upvotes', []] } } } },
-  { $match: { upvoteCount: { $gt: 0 } } },
+  { $match: { ...match, status: { $in: UNRESOLVED }, upvoteCount: { $gt: 0 } } },
   { $sort: { upvoteCount: -1, createdAt: -1 } },
   { $limit: 5 },
   { $project: { _id: 1, title: 1, status: 1, upvoteCount: 1 } },
