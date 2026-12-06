@@ -4,39 +4,31 @@
 const jwt = require('jsonwebtoken');
 const asyncHandler = require('express-async-handler');
 const User = require('../models/User');
+const AppError = require('../utils/AppError');
 
 // Protect routes - verify JWT token
 const protect = asyncHandler(async (req, res, next) => {
-  let token;
-
-  // Read token from HTTPOnly cookies
-  if (req.cookies && req.cookies.token) {
-    try {
-      token = req.cookies.token;
-
-      // Decode token
-      const decoded = jwt.verify(token, process.env.JWT_SECRET);
-
-      // Get user from token and attach to req.user (excluding password hash)
-      req.user = await User.findById(decoded.id);
-
-      if (!req.user) {
-        res.status(401);
-        throw new Error('Not authorized, user not found');
-      }
-
-      next();
-    } catch (error) {
-      console.error(error);
-      res.status(401);
-      throw new Error('Not authorized, token failed');
-    }
-  }
-
+  const token = req.cookies?.token;
   if (!token) {
-    res.status(401);
-    throw new Error('Not authorized, no token provided');
+    throw new AppError('Not authorized, no token provided', 401);
   }
+
+  let decoded;
+  try {
+    decoded = jwt.verify(token, process.env.JWT_SECRET);
+  } catch (error) {
+    throw new AppError('Not authorized, token failed', 401);
+  }
+
+  // Reload the account on every protected request so role and active-state
+  // changes take effect immediately, even while an older JWT is still valid.
+  const user = await User.findById(decoded.id);
+  if (!user || !user.isActive) {
+    throw new AppError('Not authorized, account is unavailable', 401);
+  }
+
+  req.user = user;
+  next();
 });
 
 // Authorize roles - grant access only to specific roles
