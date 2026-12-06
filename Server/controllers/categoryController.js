@@ -8,11 +8,10 @@ const AppError = require('../utils/AppError');
 // @route  GET /api/categories
 // @access Public
 const getCategories = asyncHandler(async (req, res) => {
-  const activeDepartments = await Department.find({ isActive: true }).distinct('_id');
+  const departmentFilter = { isActive: true };
+  if (req.query.department) departmentFilter._id = req.query.department;
+  const activeDepartments = await Department.find(departmentFilter).distinct('_id');
   const filter = { isActive: true, department: { $in: activeDepartments } };
-  if (req.query.department) {
-    filter.department = req.query.department;
-  }
 
   const categories = await Category.find(filter)
     .populate('department', 'name')
@@ -123,6 +122,12 @@ const resolveDepartmentForCategory = async (categoryId) => {
   if (!category || !category.isActive) {
     throw new AppError('category must reference an existing, active category', 400);
   }
+
+  const department = await Department.findOne({ _id: category.department, isActive: true }).select('_id');
+  if (!department) {
+    throw new AppError('category must belong to an active department', 400);
+  }
+
   return category.department;
 };
 
