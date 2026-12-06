@@ -8,9 +8,10 @@ const router = express.Router({ mergeParams: true });
 const { addComment, getComments } = require('../controllers/commentController');
 const { protect } = require('../middleware/auth');
 const validate = require('../middleware/validate');
-const { createCommentSchema } = require('../validators/commentValidators');
+const { validateQuery } = require('../middleware/validate');
+const { createCommentSchema, listCommentsQuerySchema } = require('../validators/commentValidators');
 
 router.post('/', protect, validate(createCommentSchema), addComment);
-router.get('/', getComments);
+router.get('/', validateQuery(listCommentsQuerySchema), getComments);
 
 module.exports = router;

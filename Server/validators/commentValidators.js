@@ -8,4 +8,9 @@ const createCommentSchema = z.object({
     .max(500, 'Comment must be under 500 characters'),
 });
 
-module.exports = { createCommentSchema };
+const listCommentsQuerySchema = z.object({
+  page: z.coerce.number().int().positive().max(1000000).optional().default(1),
+  limit: z.coerce.number().int().positive().max(100).optional().default(20),
+});
+
+module.exports = { createCommentSchema, listCommentsQuerySchema };
