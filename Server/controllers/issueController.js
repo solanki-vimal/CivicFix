@@ -7,6 +7,7 @@
 
 const asyncHandler = require('express-async-handler');
 const Issue = require('../models/Issue');
+const User = require('../models/User');
 const StatusHistory = require('../models/StatusHistory');
 const AppError = require('../utils/AppError');
 const { resolveDepartmentForCategory } = require('./categoryController');
@@ -203,7 +204,23 @@ const updateIssueStatus = asyncHandler(async (req, res, next) => {
   const fromStatus = issue.status;
 
   if (status) issue.status = status;
-  if (assignedTo !== undefined) issue.assignedTo = assignedTo;
+  if (assignedTo !== undefined) {
+    if (assignedTo === null) {
+      issue.assignedTo = null;
+    } else {
+      const assignee = await User.findOne({
+        _id: assignedTo,
+        role: 'staff',
+        department: issue.department,
+        isActive: true,
+      }).select('_id');
+
+      if (!assignee) {
+        return next(new AppError('Assignee must be an active staff member in this issue department', 400));
+      }
+      issue.assignedTo = assignee._id;
+    }
+  }
   if (priority) issue.priority = priority;
 
   if (status === 'rejected') {
