@@ -92,50 +92,55 @@ export default function IssueDetailPage() {
           ← Back to feed
         </Link>
 
-        <div className="detail-top">
-          <span className="detail-category" style={{ color: issue.category?.color }}>
-            {issue.category?.name}
-          </span>
-          <StatusBadge status={issue.status} />
+        <div className="detail-layout">
+          <main className="detail-main">
+            <div className="detail-top">
+              <span className="detail-category" style={{ color: issue.category?.color }}>
+                {issue.category?.name}
+              </span>
+              <StatusBadge status={issue.status} />
+            </div>
+
+            <h1>{issue.title}</h1>
+            <p className="detail-meta">
+              {issue.address || 'Location pinned on map'} · Reported by {issue.reportedBy?.name} ·{' '}
+              {formatRelativeTime(issue.createdAt)}
+            </p>
+
+            <ImageGallery images={issue.images} />
+
+            <p className="detail-description">{issue.description}</p>
+
+            <UpvoteButton issue={issue} onUpdate={handleUpvoteUpdate} />
+          </main>
+
+          <aside className="detail-aside" aria-label="Issue updates and actions">
+            <dl className="detail-facts">
+              <div>
+                <dt>Department</dt>
+                <dd>{issue.department?.name}</dd>
+              </div>
+              <div>
+                <dt>Priority</dt>
+                <dd>{PRIORITY_LABELS[issue.priority] || issue.priority}</dd>
+              </div>
+              <div>
+                <dt>Assigned to</dt>
+                <dd>{issue.assignedTo?.name || 'Not assigned yet'}</dd>
+              </div>
+            </dl>
+
+            {/* Renders nothing unless the logged-in user may act on this issue. */}
+            <IssueStatusPanel issue={issue} onUpdated={fetchIssue} />
+
+            <section className="detail-section">
+              <h2>Status timeline</h2>
+              <StatusTimeline history={issue.statusHistory} />
+            </section>
+
+            <CommentSection issueId={issue._id} />
+          </aside>
         </div>
-
-        <h1>{issue.title}</h1>
-        <p className="detail-meta">
-          {issue.address || 'Location pinned on map'} · Reported by {issue.reportedBy?.name} ·{' '}
-          {formatRelativeTime(issue.createdAt)}
-        </p>
-
-        <dl className="detail-facts">
-          <div>
-            <dt>Department</dt>
-            <dd>{issue.department?.name}</dd>
-          </div>
-          <div>
-            <dt>Priority</dt>
-            <dd>{PRIORITY_LABELS[issue.priority] || issue.priority}</dd>
-          </div>
-          <div>
-            <dt>Assigned to</dt>
-            <dd>{issue.assignedTo?.name || 'Not assigned yet'}</dd>
-          </div>
-        </dl>
-
-        <ImageGallery images={issue.images} />
-
-        <p className="detail-description">{issue.description}</p>
-
-        <UpvoteButton issue={issue} onUpdate={handleUpvoteUpdate} />
-
-        {/* Renders nothing unless the logged-in user may act on this issue. After a
-            save it reloads the issue, which refreshes the timeline below too. */}
-        <IssueStatusPanel issue={issue} onUpdated={fetchIssue} />
-
-        <section className="detail-section">
-          <h2>Status timeline</h2>
-          <StatusTimeline history={issue.statusHistory} />
-        </section>
-
-        <CommentSection issueId={issue._id} />
       </div>
     </div>
   );

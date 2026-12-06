@@ -66,53 +66,55 @@ function ReportIssueForm() {
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} noValidate>
-      <section className="report-section">
-        <h2>What's the problem?</h2>
-        <FormField id="title" label="Title" type="text" maxLength={120} error={errors.title} {...register('title')} />
-        <FormField as="select" id="category" label="Category" error={errors.category} {...register('category')}>
-          <option value="">
-            {categoriesState === 'loading' ? 'Loading categories…' : 'Select a category'}
-          </option>
-          {groups.map(([departmentName, items]) => (
-            <optgroup key={departmentName} label={departmentName}>
-              {items.map((category) => (
-                <option key={category._id} value={category._id}>
-                  {category.name}
-                </option>
-              ))}
-            </optgroup>
-          ))}
-        </FormField>
-        {categoriesState === 'failed' && (
-          <p className="field-error">Could not load categories. Refresh the page to try again.</p>
-        )}
-        <FormField
-          as="textarea"
-          id="description"
-          label="Description"
-          rows={5}
-          maxLength={1000}
-          error={errors.description}
-          {...register('description')}
-        />
-      </section>
+      <div className="report-form-grid">
+        <section className="report-section report-problem-section">
+          <h2>What's the problem?</h2>
+          <FormField id="title" label="Title" type="text" maxLength={120} error={errors.title} {...register('title')} />
+          <FormField as="select" id="category" label="Category" error={errors.category} {...register('category')}>
+            <option value="">
+              {categoriesState === 'loading' ? 'Loading categories…' : 'Select a category'}
+            </option>
+            {groups.map(([departmentName, items]) => (
+              <optgroup key={departmentName} label={departmentName}>
+                {items.map((category) => (
+                  <option key={category._id} value={category._id}>
+                    {category.name}
+                  </option>
+                ))}
+              </optgroup>
+            ))}
+          </FormField>
+          {categoriesState === 'failed' && (
+            <p className="field-error">Could not load categories. Refresh the page to try again.</p>
+          )}
+          <FormField
+            as="textarea"
+            id="description"
+            label="Description"
+            rows={5}
+            maxLength={1000}
+            error={errors.description}
+            {...register('description')}
+          />
+        </section>
 
-      <section className="report-section">
-        <h2>Where is it?</h2>
-        <Controller
-          name="location"
-          control={control}
-          render={({ field }) => <LocationPicker value={field.value} onChange={field.onChange} error={errors.location} />}
-        />
-        <FormField
-          id="address"
-          label="Address or landmark (optional)"
-          type="text"
-          maxLength={300}
-          error={errors.address}
-          {...register('address')}
-        />
-      </section>
+        <section className="report-section report-location-section">
+          <h2>Where is it?</h2>
+          <Controller
+            name="location"
+            control={control}
+            render={({ field }) => <LocationPicker value={field.value} onChange={field.onChange} error={errors.location} />}
+          />
+          <FormField
+            id="address"
+            label="Address or landmark (optional)"
+            type="text"
+            maxLength={300}
+            error={errors.address}
+            {...register('address')}
+          />
+        </section>
+      </div>
 
       <section className="report-section">
         <h2>Photos</h2>

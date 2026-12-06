@@ -16,6 +16,8 @@ const PAGE_SIZE = 20;
 const NEAR_ME_RADIUS = 5000; // meters, matches the backend's own default
 
 export default function IssueFeedPage() {
+  const [compactLayout, setCompactLayout] = useState(false);
+  const [compactView, setCompactView] = useState('list');
   const [filters, setFilters] = useState({ category: '', status: '', department: '' });
   const [issues, setIssues] = useState([]);
   const [page, setPage] = useState(1);
@@ -74,6 +76,14 @@ export default function IssueFeedPage() {
   const hasMore = issues.length < total;
   const sentinelRef = useInfiniteScroll({ hasMore, loading, onLoadMore: loadMore });
 
+  useEffect(() => {
+    const media = window.matchMedia('(max-width: 899px)');
+    const update = () => setCompactLayout(media.matches);
+    update();
+    media.addEventListener('change', update);
+    return () => media.removeEventListener('change', update);
+  }, []);
+
   const handleNearMe = () => {
     if (coords) {
       clearLocation();
@@ -98,7 +108,14 @@ export default function IssueFeedPage() {
           {geoError && <p className="feed-geo-error">{geoError}</p>}
         </div>
 
-        <div className="feed-split">
+        {compactLayout && (
+          <div className="feed-view-toggle" role="group" aria-label="Feed view">
+            <button type="button" aria-pressed={compactView === 'list'} onClick={() => setCompactView('list')}>List</button>
+            <button type="button" aria-pressed={compactView === 'map'} onClick={() => setCompactView('map')}>Map</button>
+          </div>
+        )}
+
+        <div className={`feed-split${compactLayout ? ` feed-compact-${compactView}` : ''}`}>
           <div className="feed-list">
             {error && <p className="feed-error">{error}</p>}
             {!loading && issues.length === 0 && !error && (

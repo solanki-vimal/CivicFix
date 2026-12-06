@@ -12,7 +12,7 @@ import StatusDonut from '../components/charts/StatusDonut';
 import CategoryBars from '../components/charts/CategoryBars';
 import WeeklyTrend from '../components/charts/WeeklyTrend';
 import DepartmentPerformance from '../components/charts/DepartmentPerformance';
-import DensityMap from '../components/charts/DensityMap';
+import IssueLocationMap from '../components/charts/DensityMap';
 import { useAuth } from '../context/AuthContext';
 import * as analyticsApi from '../api/analyticsApi';
 import * as departmentApi from '../api/departmentApi';
@@ -165,7 +165,7 @@ export default function AdminDashboardPage() {
               </ChartCard>
 
               <ChartCard title="Where issues are reported" wide>
-                <DensityMap points={points} />
+                <IssueLocationMap points={points} />
               </ChartCard>
             </div>
           </div>

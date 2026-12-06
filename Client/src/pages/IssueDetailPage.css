@@ -1,7 +1,25 @@
 .detail-content {
-  max-width: 760px;
+  max-width: 1320px;
   margin: 0 auto;
   padding: 24px;
+}
+
+.detail-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(320px, 0.95fr);
+  align-items: start;
+  gap: 32px;
+}
+
+.detail-main,
+.detail-aside {
+  min-width: 0;
+}
+
+.detail-aside {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
 }
 
 .detail-back {
@@ -34,7 +52,16 @@
 }
 
 .detail-section {
-  margin-top: 32px;
+  padding: 18px 20px;
+  background: var(--color-paper-raised);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.detail-section h2,
+.detail-aside .comment-section h2 {
+  font-size: 1.15rem;
+  margin-bottom: 14px;
 }
 
 .detail-loading,
@@ -45,15 +72,25 @@
 }
 
 .detail-facts {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px 28px;
-  margin: 0 0 20px;
+  display: grid;
+  gap: 0;
+  margin: 0;
+  padding: 8px 18px;
+  background: var(--color-paper-raised);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
 }
 
 .detail-facts div {
   display: flex;
-  gap: 8px;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.detail-facts div:last-child {
+  border-bottom: 0;
 }
 
 .detail-facts dt {
@@ -63,4 +100,52 @@
 .detail-facts dd {
   margin: 0;
   font-weight: 500;
+  text-align: right;
+}
+
+.detail-aside .manage-panel,
+.detail-aside .comment-section {
+  margin-top: 0;
+  padding: 18px 20px;
+  background: var(--color-paper-raised);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.detail-aside .manage-panel .manage-grid {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+@media (max-width: 1023px) {
+  .detail-layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+  }
+
+  .detail-aside {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+  }
+
+  .detail-facts,
+  .detail-aside .manage-panel,
+  .detail-section,
+  .detail-aside .comment-section {
+    min-width: 0;
+  }
+}
+
+@media (max-width: 680px) {
+  .detail-content {
+    padding: 18px 16px;
+  }
+
+  .detail-aside {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .detail-facts div {
+    align-items: flex-start;
+  }
 }

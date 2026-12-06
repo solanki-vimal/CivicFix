@@ -121,7 +121,7 @@ const getLocations = asyncHandler(async (req, res) => {
   const match = department ? { department: department._id } : {};
 
   const issues = await Issue.find(match)
-    .select('location status')
+    .select('location status title')
     .sort({ createdAt: -1 })
     .limit(MAX_LOCATIONS)
     .lean();
@@ -132,6 +132,8 @@ const getLocations = asyncHandler(async (req, res) => {
       lng: issue.location.coordinates[0],
       lat: issue.location.coordinates[1],
       status: issue.status,
+      issueId: issue._id,
+      title: issue.title,
     }));
 
   res.status(200).json({ success: true, data });

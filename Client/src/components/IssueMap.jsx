@@ -8,18 +8,11 @@ import L from 'leaflet';
 import { Link } from 'react-router-dom';
 import 'leaflet/dist/leaflet.css';
 import StatusBadge from './StatusBadge';
+import { STATUS_COLORS } from '../utils/statusColors';
 import './IssueMap.css';
 
-const STATUS_HEX = {
-  pending: '#8a8f87',
-  open: '#2e6f95',
-  in_progress: '#d6a419',
-  resolved: '#2f7d5d',
-  rejected: '#b23a2e',
-};
-
 function markerIcon(status) {
-  const color = STATUS_HEX[status] || STATUS_HEX.pending;
+  const color = STATUS_COLORS[status] || STATUS_COLORS.pending;
   return L.divIcon({
     className: 'issue-marker',
     html: `<span style="background:${color}"></span>`,
