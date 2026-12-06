@@ -7,6 +7,7 @@ const asyncHandler = require('express-async-handler');
 const User = require('../models/User');
 const Department = require('../models/Department');
 const AppError = require('../utils/AppError');
+const { disconnectUserSockets, refreshUserAdminRooms } = require('../config/socket');
 
 const escapeRegex = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
@@ -99,6 +100,7 @@ const updateUserRole = asyncHandler(async (req, res, next) => {
   }
 
   await user.populate('department', 'name');
+  await refreshUserAdminRooms(user._id, user.role, user.department?._id || user.department);
 
   res.status(200).json({
     success: true,
@@ -138,6 +140,7 @@ const updateUserStatus = asyncHandler(async (req, res, next) => {
 
   user.isActive = isActive;
   await user.save();
+  if (!isActive) disconnectUserSockets(user._id);
   await user.populate('department', 'name');
   res.status(200).json({
     success: true,

@@ -6,6 +6,7 @@ const User = require('../models/User');
 const AppError = require('../utils/AppError');
 const { generateToken, sendTokenResponse, cookieOptions } = require('../utils/generateToken');
 const { sendPasswordResetEmail } = require('../utils/sendEmail');
+const { disconnectUserSockets } = require('../config/socket');
 
 // @desc   Register a new citizen account
 // @route  POST /api/auth/signup
@@ -79,8 +80,10 @@ const googleCallback = (req, res, next) => {
 // @route  POST /api/auth/logout
 // @access Private
 const logout = asyncHandler(async (req, res) => {
-  const { maxAge, ...clearOptions } = cookieOptions();
-  res.clearCookie('token', cookieOptions);
+  const clearOptions = cookieOptions();
+  delete clearOptions.maxAge;
+  res.clearCookie('token', clearOptions);
+  disconnectUserSockets(req.user._id);
   res.status(200).json({ success: true, message: 'Logged out' });
 });
 

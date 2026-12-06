@@ -13,7 +13,7 @@ const StatusHistory = require('../models/StatusHistory');
 const AppError = require('../utils/AppError');
 const { resolveDepartmentForCategory } = require('./categoryController');
 const { uploadIssueImages } = require('../utils/uploadToCloudinary');
-const { emitToIssueRoom, emitGlobal } = require('../config/socket');
+const { emitToIssueAdmins, emitToIssueRoom } = require('../config/socket');
 
 const populateIssueRefs = (query) =>
   query
@@ -70,7 +70,11 @@ const createIssue = asyncHandler(async (req, res, next) => {
   }
 
   // Admin dashboard: new issue counter increments live
-  emitGlobal('newIssue', { issueId: issue._id, title: issue.title, department: issue.department });
+  emitToIssueAdmins(issue.department, 'newIssue', {
+    issueId: issue._id,
+    title: issue.title,
+    department: issue.department,
+  });
 
   res.status(201).json({ success: true, data: issue });
 });

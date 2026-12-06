@@ -38,9 +38,14 @@ export default function IssueDetailPage() {
   // Join this issue's room for the duration of viewing it, so a status
   // change made by staff elsewhere reflects here live, no refresh needed.
   useEffect(() => {
+    const join = () => joinIssueRoom(id);
+    socket?.on('connect', join);
     joinIssueRoom(id);
-    return () => leaveIssueRoom(id);
-  }, [id, joinIssueRoom, leaveIssueRoom]);
+    return () => {
+      socket?.off('connect', join);
+      leaveIssueRoom(id);
+    };
+  }, [id, joinIssueRoom, leaveIssueRoom, socket]);
 
   useEffect(() => {
     if (!socket) return;

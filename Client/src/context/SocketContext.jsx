@@ -1,37 +1,47 @@
-/*
- * Scope note: this only supports what config/socket.js on the backend
- * actually implements as of Phase 5 — joining/leaving an issue:{id} room,
- * and receiving unscoped global broadcasts (like the admin dashboard's
- * newIssue counter). There is NO authenticated user:{id} personal room
- * yet; that pairs with the Phase 10 notification-bell work, where the
- * socket connection itself will need to prove which user it belongs to.
-// Don't build anything here that assumes a user-scoped event exists.
-*/
+// The server authenticates this socket from the httpOnly JWT cookie. It
+// assigns the connection to the current user's room; the client can request
+// an existing public issue room, but cannot choose a user room.
 
-import { createContext, useContext, useEffect, useRef, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { io } from 'socket.io-client';
+import { useAuth } from './AuthContext';
 
 const SocketContext = createContext(null);
 
 export function SocketProvider({ children }) {
+  const { user, loading } = useAuth();
   const socketRef = useRef(null);
   const [connected, setConnected] = useState(false);
 
   useEffect(() => {
+    if (loading || !user) {
+      socketRef.current?.disconnect();
+      socketRef.current = null;
+      setConnected(false);
+      return undefined;
+    }
+
     const socketUrl = import.meta.env.VITE_SOCKET_URL || 'http://localhost:5000';
     const socket = io(socketUrl, { withCredentials: true });
     socketRef.current = socket;
 
     socket.on('connect', () => setConnected(true));
     socket.on('disconnect', () => setConnected(false));
+    socket.on('connect_error', (error) => {
+      setConnected(false);
+      if (error.message === 'Authentication required' || error.message === 'Authentication failed') {
+        socket.disconnect();
+      }
+    });
 
     return () => {
       socket.disconnect();
+      if (socketRef.current === socket) socketRef.current = null;
     };
-  }, []);
+  }, [loading, user?.id]);
 
-  const joinIssueRoom = (issueId) => socketRef.current?.emit('joinIssueRoom', issueId);
-  const leaveIssueRoom = (issueId) => socketRef.current?.emit('leaveIssueRoom', issueId);
+  const joinIssueRoom = useCallback((issueId) => socketRef.current?.emit('joinIssueRoom', issueId), []);
+  const leaveIssueRoom = useCallback((issueId) => socketRef.current?.emit('leaveIssueRoom', issueId), []);
 
   const value = { socket: socketRef.current, connected, joinIssueRoom, leaveIssueRoom };
 
