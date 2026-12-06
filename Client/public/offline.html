@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#0f5257" />
+    <title>CivicFix is offline</title>
+    <style>
+      * { box-sizing: border-box; }
+      body { min-height: 100vh; margin: 0; display: grid; place-items: center; padding: 24px; background: #eff2ed; color: #172420; font: 16px/1.6 system-ui, sans-serif; }
+      main { width: min(100%, 460px); padding: 32px; border: 1px solid #d6ddd1; border-radius: 12px; background: #fff; box-shadow: 0 8px 28px #17242012; }
+      h1 { margin: 0 0 12px; color: #0f5257; font: 600 2rem/1.2 Georgia, serif; }
+      p { margin: 0 0 18px; }
+      button { padding: 10px 16px; border: 0; border-radius: 6px; background: #0f5257; color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>You’re offline</h1>
+      <p>CivicFix needs an internet connection to load new reports and send updates. Reconnect, then try again.</p>
+      <button type="button" onclick="window.location.reload()">Try again</button>
+    </main>
+  </body>
+</html>

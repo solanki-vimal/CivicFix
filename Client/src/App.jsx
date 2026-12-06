@@ -15,54 +15,58 @@ import QueuePage from './pages/QueuePage';
 import DepartmentsPage from './pages/DepartmentsPage';
 import CategoriesPage from './pages/CategoriesPage';
 import UsersPage from './pages/UsersPage';
+import NetworkStatusBanner from './components/NetworkStatusBanner';
 
 // Loaded on demand: the charting library is large, and only admins ever need it.
 const AdminDashboardPage = lazy(() => import('./pages/AdminDashboardPage'));
 
 export default function App() {
   return (
-    <Routes>
-      {/* Public issue feed — the actual home page, viewable
-          without logging in.  */}
-      <Route path="/" element={<IssueFeedPage />} />
-      <Route path="/issues/:id" element={<IssueDetailPage />} />
-      <Route path="/forgot-password" element={<ForgotPasswordPage />} />
-      <Route path="/reset-password/:token" element={<ResetPasswordPage />} />
+    <>
+      <NetworkStatusBanner />
+      <Routes>
+        {/* Public issue feed — the actual home page, viewable
+            without logging in.  */}
+        <Route path="/" element={<IssueFeedPage />} />
+        <Route path="/issues/:id" element={<IssueDetailPage />} />
+        <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+        <Route path="/reset-password/:token" element={<ResetPasswordPage />} />
 
-      <Route element={<PublicOnlyRoute />}>
-        <Route path="/login" element={<LoginPage />} />
-        <Route path="/signup" element={<SignupPage />} />
-      </Route>
-
-      {/* Logged-out visitors are sent to /login and returned here afterwards
-          (LoginPage honours location.state.from). */}
-      <Route element={<ProtectedRoute />}>
-        <Route path="/report" element={<ReportIssuePage />} />
-        <Route path="/my-reports" element={<MyReportsPage />} />
-
-        <Route element={<RequireRole roles={['staff', 'dept_admin']} />}>
-          <Route path="/queue" element={<QueuePage />} />
+        <Route element={<PublicOnlyRoute />}>
+          <Route path="/login" element={<LoginPage />} />
+          <Route path="/signup" element={<SignupPage />} />
         </Route>
 
-        <Route element={<RequireRole roles={['dept_admin', 'super_admin']} />}>
-          <Route
-            path="/admin"
-            element={
-              <Suspense fallback={<p className="route-loading">Loading…</p>}>
-                <AdminDashboardPage />
-              </Suspense>
-            }
-          />
+        {/* Logged-out visitors are sent to /login and returned here afterwards
+            (LoginPage honours location.state.from). */}
+        <Route element={<ProtectedRoute />}>
+          <Route path="/report" element={<ReportIssuePage />} />
+          <Route path="/my-reports" element={<MyReportsPage />} />
+
+          <Route element={<RequireRole roles={['staff', 'dept_admin']} />}>
+            <Route path="/queue" element={<QueuePage />} />
+          </Route>
+
+          <Route element={<RequireRole roles={['dept_admin', 'super_admin']} />}>
+            <Route
+              path="/admin"
+              element={
+                <Suspense fallback={<p className="route-loading">Loading…</p>}>
+                  <AdminDashboardPage />
+                </Suspense>
+              }
+            />
+          </Route>
+
+          <Route element={<RequireRole roles={['super_admin']} />}>
+            <Route path="/admin/departments" element={<DepartmentsPage />} />
+            <Route path="/admin/categories" element={<CategoriesPage />} />
+            <Route path="/admin/users" element={<UsersPage />} />
+          </Route>
         </Route>
 
-        <Route element={<RequireRole roles={['super_admin']} />}>
-          <Route path="/admin/departments" element={<DepartmentsPage />} />
-          <Route path="/admin/categories" element={<CategoriesPage />} />
-          <Route path="/admin/users" element={<UsersPage />} />
-        </Route>
-      </Route>
-
-      <Route path="*" element={<Navigate to="/" replace />} />
-    </Routes>
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+    </>
   );
 }

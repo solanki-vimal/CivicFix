@@ -3,6 +3,7 @@
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import NotificationBell from './NotificationBell';
+import InstallAppButton from './InstallAppButton';
 import './Navbar.css';
 
 export default function Navbar() {
@@ -26,6 +27,7 @@ export default function Navbar() {
       </Link>
 
       <nav className="navbar-links">
+        <InstallAppButton />
         {canReport && (
           <Link to="/report" className={isAuthenticated ? 'navbar-cta' : undefined}>
             Report an issue

@@ -198,11 +198,15 @@
 
 @media (max-width: 680px) {
   .navbar {
+    flex-wrap: wrap;
     padding: 12px 16px;
   }
 
   .navbar-links {
+    flex: 1 1 100%;
+    justify-content: space-between;
     gap: 10px;
+    flex-wrap: wrap;
   }
 
   .notification-popover {
@@ -210,4 +214,52 @@
     top: 64px;
     right: 12px;
   }
+}
+
+.install-app-button {
+  padding: 7px 11px;
+  border: 1px solid rgba(239, 242, 237, 0.5);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-paper);
+  cursor: pointer;
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+.install-app-menu {
+  position: relative;
+}
+
+.install-app-button:hover {
+  background: rgba(255, 255, 255, 0.1);
+  border-color: var(--color-paper);
+}
+
+.install-help {
+  position: absolute;
+  z-index: 1100;
+  top: calc(100% + 10px);
+  right: 0;
+  width: min(300px, calc(100vw - 24px));
+  padding: 16px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-paper-raised);
+  box-shadow: var(--shadow-card);
+  color: var(--color-ink);
+  font-size: 0.9rem;
+}
+
+.install-help p {
+  margin: 6px 0 12px;
+}
+
+.install-help-close {
+  border: 0;
+  background: transparent;
+  color: var(--color-brand);
+  cursor: pointer;
+  font: inherit;
+  font-weight: 600;
 }
