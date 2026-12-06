@@ -229,7 +229,11 @@ const updateIssueStatus = asyncHandler(async (req, res, next) => {
     issue.rejectionReason = null;
   }
   
-  if (status === 'resolved') issue.resolvedAt = new Date();
+  if (status === 'resolved' && fromStatus !== 'resolved') {
+    issue.resolvedAt = new Date();
+  } else if (status && status !== 'resolved' && fromStatus === 'resolved') {
+    issue.resolvedAt = null;
+  }
 
   await issue.save();
 
