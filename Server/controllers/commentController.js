@@ -9,9 +9,17 @@ const AppError = require('../utils/AppError');
 // @route  POST /api/issues/:id/comments
 // @access Private (any authenticated role)
 const addComment = asyncHandler(async (req, res, next) => {
-  const issueExists = await Issue.exists({ _id: req.params.id });
-  if (!issueExists) {
+  const issue = await Issue.findById(req.params.id).select('department');
+  if (!issue) {
     return next(new AppError('Issue not found', 404));
+  }
+
+  if (
+    req.user.role !== 'citizen' &&
+    req.user.role !== 'super_admin' &&
+    (!req.user.department || String(req.user.department) !== String(issue.department))
+  ) {
+    return next(new AppError('You can only post official updates to issues in your own department', 403));
   }
 
   const comment = await Comment.create({
