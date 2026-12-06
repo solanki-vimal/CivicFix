@@ -24,6 +24,7 @@ const {
   updateStatusSchema,
   listIssuesQuerySchema,
   queueIssuesQuerySchema,
+  myIssuesQuerySchema,
 } = require('../validators/issueValidators');
 
 router.post(
@@ -36,7 +37,7 @@ router.post(
 );
 router.get('/', validateQuery(listIssuesQuerySchema), getIssues);
 router.get('/queue', protect, authorize('staff', 'dept_admin'), validateQuery(queueIssuesQuerySchema), getQueueIssues);
-router.get('/mine', protect, authorize('citizen'), getMyIssues);
+router.get('/mine', protect, authorize('citizen'), validateQuery(myIssuesQuerySchema), getMyIssues);
 router.get('/:id/upvote', protect, authorize('citizen'), getUpvoteState);
 router.get('/:id', getIssueById);
 router.patch(
