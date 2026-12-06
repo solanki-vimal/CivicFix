@@ -1,8 +1,7 @@
 // Powers the admin dashboards. One summary endpoint serves both views:
 // city-wide for a super admin, one department for a dept admin (or a super
-// admin who picks a department). This supersedes
-// GET /api/issues/analytics/summary and GET /api/departments/:id/analytics,
-// which only covered parts of the dashboards' needs; those are left untouched.
+// admin who picks a department). This is the single analytics API for the
+// admin dashboards.
 
 const asyncHandler = require('express-async-handler');
 const Issue = require('../models/Issue');

@@ -7,7 +7,6 @@ const {
   createDepartment,
   updateDepartment,
   deleteDepartment,
-  getDepartmentAnalytics,
 } = require('../controllers/departmentController');
 
 const { protect, authorize } = require('../middleware/auth');
@@ -19,6 +18,4 @@ router.get('/manage', protect, authorize('super_admin'), getDepartmentsForAdmin)
 router.post('/', protect, authorize('super_admin'), validate(createDepartmentSchema), createDepartment);
 router.patch('/:id', protect, authorize('super_admin'), validate(updateDepartmentSchema), updateDepartment);
 router.delete('/:id', protect, authorize('super_admin'), deleteDepartment);
-router.get('/:id/analytics', protect, authorize('dept_admin', 'super_admin'), getDepartmentAnalytics);
-
 module.exports = router;
