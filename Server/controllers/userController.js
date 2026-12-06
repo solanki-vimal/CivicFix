@@ -114,4 +114,39 @@ const updateUserRole = asyncHandler(async (req, res, next) => {
   });
 });
 
-module.exports = { getUsers, updateUserRole };
+// Activate or deactivate an account. A super admin cannot deactivate their
+// own account or leave the platform without another active super admin.
+const updateUserStatus = asyncHandler(async (req, res, next) => {
+  if (!mongoose.isValidObjectId(req.params.id)) {
+    return next(new AppError('Invalid user ID', 400));
+  }
+  const user = await User.findById(req.params.id);
+  if (!user) return next(new AppError('User not found', 404));
+
+  const { isActive } = req.body;
+  if (!isActive && String(user._id) === String(req.user._id)) {
+    return next(new AppError('You cannot deactivate your own account', 400));
+  }
+  if (!isActive && user.role === 'super_admin' && user.isActive) {
+    const otherActiveAdmins = await User.countDocuments({
+      _id: { $ne: user._id }, role: 'super_admin', isActive: true,
+    });
+    if (otherActiveAdmins === 0) {
+      return next(new AppError('At least one active super admin must remain', 400));
+    }
+  }
+
+  user.isActive = isActive;
+  await user.save();
+  await user.populate('department', 'name');
+  res.status(200).json({
+    success: true,
+    message: isActive ? 'User activated' : 'User deactivated',
+    data: {
+      _id: user._id, name: user.name, email: user.email, role: user.role,
+      department: user.department || null, isActive: user.isActive,
+    },
+  });
+});
+
+module.exports = { getUsers, updateUserRole, updateUserStatus };

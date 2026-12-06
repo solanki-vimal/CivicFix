@@ -1,7 +1,6 @@
 const asyncHandler = require('express-async-handler');
 const Department = require('../models/Department');
 const Issue = require('../models/Issue');
-const User = require('../models/User');
 const AppError = require('../utils/AppError');
 
 // @desc   List all active departments (used to populate category dropdowns)
@@ -15,28 +14,25 @@ const getDepartments = asyncHandler(async (req, res) => {
   res.status(200).json({ success: true, data: departments });
 });
 
+// Management list includes inactive departments; kept on a private route so
+// public dropdowns never expose deactivated departments.
+const getDepartmentsForAdmin = asyncHandler(async (req, res) => {
+  const departments = await Department.find()
+    .populate('headAdmin', 'name email isActive')
+    .sort({ name: 1 });
+  res.status(200).json({ success: true, data: departments });
+});
+
 // @desc   Create a new department
 // @route  POST /api/departments
 // @access Super Admin
 const createDepartment = asyncHandler(async (req, res, next) => {
-  const { name, description, headAdmin } = req.body;
-
-  if (headAdmin) {
-    const user = await User.findById(headAdmin);
-    if (!user) {
-      return next(new AppError('headAdmin does not reference an existing user', 400));
-    }
-    // Not enforcing user.role === 'dept_admin' here on purpose — a Super
-    // Admin may create the department before promoting the user via
-    // PATCH /api/users/:id/role. Syncing User.department to match
-    // also happens there, not here, to keep the two write paths independent.
-  }
+  const { name, description } = req.body;
 
   try {
     const department = await Department.create({
       name,
       description,
-      headAdmin: headAdmin || null,
       createdBy: req.user._id,
     });
     res.status(201).json({ success: true, data: department });
@@ -55,13 +51,6 @@ const updateDepartment = asyncHandler(async (req, res, next) => {
   const department = await Department.findById(req.params.id);
   if (!department) {
     return next(new AppError('Department not found', 404));
-  }
-
-  if (req.body.headAdmin) {
-    const user = await User.findById(req.body.headAdmin);
-    if (!user) {
-      return next(new AppError('headAdmin does not reference an existing user', 400));
-    }
   }
 
   Object.assign(department, req.body);
@@ -159,4 +148,4 @@ const getDepartmentAnalytics = asyncHandler(async (req, res, next) => {
   });
 });
 
-module.exports = { getDepartments, createDepartment, updateDepartment, deleteDepartment, getDepartmentAnalytics };
+module.exports = { getDepartments, getDepartmentsForAdmin, createDepartment, updateDepartment, deleteDepartment, getDepartmentAnalytics };

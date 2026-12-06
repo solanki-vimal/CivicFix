@@ -20,6 +20,7 @@ const updateCategorySchema = z
     icon: z.string().trim().max(50).optional(),
     color: hexColor.optional(),
     department: objectId.optional(),
+    isActive: z.boolean().optional(),
   })
   .refine((data) => Object.keys(data).length > 0, {
     message: 'At least one field is required to update',

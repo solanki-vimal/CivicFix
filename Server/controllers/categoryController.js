@@ -8,7 +8,8 @@ const AppError = require('../utils/AppError');
 // @route  GET /api/categories
 // @access Public
 const getCategories = asyncHandler(async (req, res) => {
-  const filter = { isActive: true };
+  const activeDepartments = await Department.find({ isActive: true }).distinct('_id');
+  const filter = { isActive: true, department: { $in: activeDepartments } };
   if (req.query.department) {
     filter.department = req.query.department;
   }
@@ -17,6 +18,17 @@ const getCategories = asyncHandler(async (req, res) => {
     .populate('department', 'name')
     .sort({ name: 1 });
 
+  res.status(200).json({ success: true, data: categories });
+});
+
+// Super-admin management list includes inactive categories. Public category
+// lookup above intentionally remains active-only.
+const getCategoriesForAdmin = asyncHandler(async (req, res) => {
+  const filter = {};
+  if (req.query.department) filter.department = req.query.department;
+  const categories = await Category.find(filter)
+    .populate('department', 'name isActive')
+    .sort({ name: 1 });
   res.status(200).json({ success: true, data: categories });
 });
 
@@ -66,6 +78,13 @@ const updateCategory = asyncHandler(async (req, res, next) => {
     }
   }
 
+  if (req.body.isActive === true && !req.body.department) {
+    const department = await Department.findById(category.department);
+    if (!department || !department.isActive) {
+      return next(new AppError('Reactivate the category department before reactivating this category', 400));
+    }
+  }
+
   Object.assign(category, req.body);
 
   try {
@@ -109,6 +128,7 @@ const resolveDepartmentForCategory = async (categoryId) => {
 
 module.exports = {
   getCategories,
+  getCategoriesForAdmin,
   createCategory,
   updateCategory,
   deleteCategory,

@@ -9,6 +9,10 @@ import IssueFeedPage from './pages/IssueFeedPage';
 import IssueDetailPage from './pages/IssueDetailPage';
 import ReportIssuePage from './pages/ReportIssuePage';
 import MyReportsPage from './pages/MyReportsPage';
+import QueuePage from './pages/QueuePage';
+import DepartmentsPage from './pages/DepartmentsPage';
+import CategoriesPage from './pages/CategoriesPage';
+import UsersPage from './pages/UsersPage';
 
 // Loaded on demand: the charting library is large, and only admins ever need it.
 const AdminDashboardPage = lazy(() => import('./pages/AdminDashboardPage'));
@@ -32,6 +36,10 @@ export default function App() {
         <Route path="/report" element={<ReportIssuePage />} />
         <Route path="/my-reports" element={<MyReportsPage />} />
 
+        <Route element={<RequireRole roles={['staff', 'dept_admin']} />}>
+          <Route path="/queue" element={<QueuePage />} />
+        </Route>
+
         <Route element={<RequireRole roles={['dept_admin', 'super_admin']} />}>
           <Route
             path="/admin"
@@ -41,6 +49,12 @@ export default function App() {
               </Suspense>
             }
           />
+        </Route>
+
+        <Route element={<RequireRole roles={['super_admin']} />}>
+          <Route path="/admin/departments" element={<DepartmentsPage />} />
+          <Route path="/admin/categories" element={<CategoriesPage />} />
+          <Route path="/admin/users" element={<UsersPage />} />
         </Route>
       </Route>
 

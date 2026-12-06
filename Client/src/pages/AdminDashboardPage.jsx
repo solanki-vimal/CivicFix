@@ -5,6 +5,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import Navbar from '../components/Navbar';
+import AdminNavigation from '../components/AdminNavigation';
 import StatusBadge from '../components/StatusBadge';
 import { ChartCard, KpiCard } from '../components/charts/ChartCard';
 import StatusDonut from '../components/charts/StatusDonut';
@@ -65,6 +66,7 @@ export default function AdminDashboardPage() {
   return (
     <div className="dash-shell">
       <Navbar />
+      <AdminNavigation />
       <div className="dash-content">
         <div className="dash-header">
           <div>

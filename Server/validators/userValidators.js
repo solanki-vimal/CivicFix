@@ -31,4 +31,6 @@ const updateRoleSchema = z
     }
   });
 
-module.exports = { listUsersQuerySchema, updateRoleSchema };
+const updateUserStatusSchema = z.object({ isActive: z.boolean() });
+
+module.exports = { listUsersQuerySchema, updateRoleSchema, updateUserStatusSchema };
