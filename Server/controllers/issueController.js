@@ -41,24 +41,33 @@ const createIssue = asyncHandler(async (req, res, next) => {
   // issueRoutes.js — already validated for type/size/count by Multer.
   const images = await uploadIssueImages(req.files);
 
-  const issue = await Issue.create({
-    title,
-    description,
-    category,
-    department,
-    reportedBy: req.user._id,
-    location: { type: 'Point', coordinates: [lng, lat] },
-    address,
-    images,
-  });
+  const session = await mongoose.startSession();
+  let issue;
+  try {
+    await session.withTransaction(async () => {
+      [issue] = await Issue.create(
+        [{
+          title,
+          description,
+          category,
+          department,
+          reportedBy: req.user._id,
+          location: { type: 'Point', coordinates: [lng, lat] },
+          address,
+          images,
+        }],
+        { session }
+      );
 
-  // First StatusHistory entry — fromStatus null, marking the issue's creation.
-  await StatusHistory.create({
-    issue: issue._id,
-    fromStatus: null,
-    toStatus: 'pending',
-    changedBy: req.user._id,
-  });
+      // The initial timeline entry is committed with the report itself.
+      await StatusHistory.create(
+        [{ issue: issue._id, fromStatus: null, toStatus: 'pending', changedBy: req.user._id }],
+        { session }
+      );
+    });
+  } finally {
+    await session.endSession();
+  }
 
   // Admin dashboard: new issue counter increments live
   emitGlobal('newIssue', { issueId: issue._id, title: issue.title, department: issue.department });
