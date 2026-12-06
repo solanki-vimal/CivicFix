@@ -50,7 +50,14 @@ passport.use(
         let user = await User.findOne({ googleId: profile.id });
 
         if (!user) {
-          const email = profile.emails && profile.emails[0] && profile.emails[0].value;
+          const emailProfile = profile.emails && profile.emails.find((entry) => entry.value);
+          const email = emailProfile && emailProfile.value;
+
+          // Only use Google email to link or create an account when Google
+          // confirms that the address is verified.
+          if (!email || emailProfile.verified !== true) {
+            return done(null, false, { message: 'Google account must have a verified email' });
+          }
 
           // If a citizen already signed up with email/password using the same
           // email, link the Google account to it instead of creating a duplicate.
