@@ -6,6 +6,7 @@
 // utils/uploadToCloudinary.js — no longer deferred.
 
 const asyncHandler = require('express-async-handler');
+const mongoose = require('mongoose');
 const Issue = require('../models/Issue');
 const User = require('../models/User');
 const StatusHistory = require('../models/StatusHistory');
@@ -188,77 +189,89 @@ const getIssueById = asyncHandler(async (req, res, next) => {
 // @route  PATCH /api/issues/:id/status
 // @access Staff / Dept Admin / Super Admin
 const updateIssueStatus = asyncHandler(async (req, res, next) => {
-  const issue = await Issue.findById(req.params.id);
-  if (!issue) {
-    return next(new AppError('Issue not found', 404));
-  }
+  const session = await mongoose.startSession();
+  let issueId;
+  let statusEvent;
 
-  if (
-    req.user.role !== 'super_admin' &&
-    (!req.user.department || String(req.user.department) !== String(issue.department))
-  ) {
-    return next(new AppError('You can only update issues within your own department', 403));
-  }
-
-  const { status, assignedTo, priority, rejectionReason, note } = req.body;
-  const fromStatus = issue.status;
-
-  if (status) issue.status = status;
-  if (assignedTo !== undefined) {
-    if (assignedTo === null) {
-      issue.assignedTo = null;
-    } else {
-      const assignee = await User.findOne({
-        _id: assignedTo,
-        role: 'staff',
-        department: issue.department,
-        isActive: true,
-      }).select('_id');
-
-      if (!assignee) {
-        return next(new AppError('Assignee must be an active staff member in this issue department', 400));
+  try {
+    await session.withTransaction(async () => {
+      const issue = await Issue.findById(req.params.id).session(session);
+      if (!issue) {
+        throw new AppError('Issue not found', 404);
       }
-      issue.assignedTo = assignee._id;
-    }
-  }
-  if (priority) issue.priority = priority;
 
-  if (status === 'rejected') {
-    issue.rejectionReason = rejectionReason;
-  } else if(status && status !== 'rejected') {
-    issue.rejectionReason = null;
-  }
-  
-  if (status === 'resolved' && fromStatus !== 'resolved') {
-    issue.resolvedAt = new Date();
-  } else if (status && status !== 'resolved' && fromStatus === 'resolved') {
-    issue.resolvedAt = null;
-  }
+      if (
+        req.user.role !== 'super_admin' &&
+        (!req.user.department || String(req.user.department) !== String(issue.department))
+      ) {
+        throw new AppError('You can only update issues within your own department', 403);
+      }
 
-  await issue.save();
+      const { status, assignedTo, priority, rejectionReason, note } = req.body;
+      const fromStatus = issue.status;
 
-  // Only write a StatusHistory entry when the status actually changed —
-  // an assignee/priority-only update doesn't belong in the status timeline.
-  if (status && status !== fromStatus) {
-    await StatusHistory.create({
-      issue: issue._id,
-      fromStatus,
-      toStatus: status,
-      changedBy: req.user._id,
-      note: status === 'rejected' ? rejectionReason : note,
+      if (status) issue.status = status;
+      if (assignedTo !== undefined) {
+        if (assignedTo === null) {
+          issue.assignedTo = null;
+        } else {
+          const assignee = await User.findOne({
+            _id: assignedTo,
+            role: 'staff',
+            department: issue.department,
+            isActive: true,
+          }).select('_id').session(session);
+
+          if (!assignee) {
+            throw new AppError('Assignee must be an active staff member in this issue department', 400);
+          }
+          issue.assignedTo = assignee._id;
+        }
+      }
+      if (priority) issue.priority = priority;
+
+      if (status === 'rejected') {
+        issue.rejectionReason = rejectionReason;
+      } else if (status && status !== 'rejected') {
+        issue.rejectionReason = null;
+      }
+
+      if (status === 'resolved' && fromStatus !== 'resolved') {
+        issue.resolvedAt = new Date();
+      } else if (status && status !== 'resolved' && fromStatus === 'resolved') {
+        issue.resolvedAt = null;
+      }
+
+      await issue.save({ session });
+
+      // Keep the timeline in the same transaction as the issue update.
+      if (status && status !== fromStatus) {
+        await StatusHistory.create(
+          [{
+            issue: issue._id,
+            fromStatus,
+            toStatus: status,
+            changedBy: req.user._id,
+            note: status === 'rejected' ? rejectionReason : note,
+          }],
+          { session }
+        );
+        statusEvent = {
+          issueId: issue._id,
+          fromStatus,
+          toStatus: status,
+          changedAt: new Date(),
+        };
+      }
+      issueId = issue._id;
     });
-
-    // Real-time: anyone with this issue's detail page open updates live,
-    // no refresh needed
-    emitToIssueRoom(issue._id, 'statusUpdate', {
-      issueId: issue._id,
-      fromStatus,
-      toStatus: status,
-      changedAt: new Date(),
-    });
+  } finally {
+    await session.endSession();
   }
 
-  const populated = await populateIssueRefs(Issue.findById(issue._id));
+  if (statusEvent) emitToIssueRoom(issueId, 'statusUpdate', statusEvent);
+
+  const populated = await populateIssueRefs(Issue.findById(issueId));
   res.status(200).json({ success: true, message: 'Status updated', data: populated });
 });
 
