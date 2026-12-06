@@ -7,6 +7,7 @@ import { useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import * as issueApi from '../api/issueApi';
+import { idOf } from '../utils/ids';
 import './UpvoteButton.css';
 
 export default function UpvoteButton({ issue, onUpdate }) {
@@ -15,7 +16,8 @@ export default function UpvoteButton({ issue, onUpdate }) {
   const location = useLocation();
   const [pending, setPending] = useState(false);
 
-  const alreadyUpvoted = isAuthenticated && issue.upvotes?.some((id) => id === user._id || id?._id === user._id);
+  // user.id, not user._id: that is the field GET /api/auth/me actually returns.
+  const alreadyUpvoted = isAuthenticated && !!user?.id && (issue.upvotes || []).some((voter) => idOf(voter) === user.id);
 
   const handleClick = async () => {
     if (!isAuthenticated) {

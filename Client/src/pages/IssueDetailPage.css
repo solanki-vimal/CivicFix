@@ -43,3 +43,24 @@
   text-align: center;
   color: var(--color-ink-muted);
 }
+
+.detail-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 28px;
+  margin: 0 0 20px;
+}
+
+.detail-facts div {
+  display: flex;
+  gap: 8px;
+}
+
+.detail-facts dt {
+  color: var(--color-ink-muted);
+}
+
+.detail-facts dd {
+  margin: 0;
+  font-weight: 500;
+}

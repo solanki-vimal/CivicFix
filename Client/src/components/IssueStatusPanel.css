@@ -1,0 +1,49 @@
+.manage-panel {
+  margin-top: 32px;
+  padding: 18px 20px 20px;
+  background: var(--color-paper-raised);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.manage-panel h2 {
+  font-size: 1.15rem;
+  margin-bottom: 4px;
+}
+
+.manage-hint {
+  margin: 0 0 16px;
+  font-size: 0.88rem;
+  color: var(--color-ink-muted);
+}
+
+.manage-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 0 16px;
+}
+
+.manage-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-top: 6px;
+}
+
+.manage-actions .btn {
+  width: auto;
+  padding: 10px 26px;
+}
+
+.manage-saved {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--color-success);
+}
+
+.manage-unchanged {
+  margin: 0;
+  font-size: 0.88rem;
+  color: var(--color-ink-muted);
+}

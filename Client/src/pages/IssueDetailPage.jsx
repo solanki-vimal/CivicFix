@@ -6,15 +6,18 @@ import StatusBadge from '../components/StatusBadge';
 import StatusTimeline from '../components/StatusTimeline';
 import UpvoteButton from '../components/UpvoteButton';
 import CommentSection from '../components/CommentSection';
+import IssueStatusPanel from '../components/IssueStatusPanel';
 import * as issueApi from '../api/issueApi';
 import { useAuth } from '../context/AuthContext';
 import { useSocket } from '../context/SocketContext';
 import { formatRelativeTime } from '../utils/formatRelativeTime';
+import { idOf } from '../utils/ids';
+import { PRIORITY_LABELS } from '../utils/issueManagement';
 import './IssueDetailPage.css';
 
 export default function IssueDetailPage() {
   const { id } = useParams();
-  const { user, isAuthenticated } = useAuth();
+  const { user } = useAuth();
   const { joinIssueRoom, leaveIssueRoom, socket } = useSocket();
   const [issue, setIssue] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -54,7 +57,9 @@ export default function IssueDetailPage() {
     setIssue((prev) => ({
       ...prev,
       upvoteCount: newCount,
-      upvotes: wasAdded ? [...(prev.upvotes || []), user._id] : (prev.upvotes || []).filter((u) => u !== user._id && u?._id !== user._id),
+      upvotes: wasAdded
+        ? [...(prev.upvotes || []), user.id]
+        : (prev.upvotes || []).filter((voter) => idOf(voter) !== user.id),
     }));
   };
 
@@ -86,7 +91,7 @@ export default function IssueDetailPage() {
         <Link to="/" className="detail-back">
           ← Back to feed
         </Link>
-        
+
         <div className="detail-top">
           <span className="detail-category" style={{ color: issue.category?.color }}>
             {issue.category?.name}
@@ -100,11 +105,30 @@ export default function IssueDetailPage() {
           {formatRelativeTime(issue.createdAt)}
         </p>
 
+        <dl className="detail-facts">
+          <div>
+            <dt>Department</dt>
+            <dd>{issue.department?.name}</dd>
+          </div>
+          <div>
+            <dt>Priority</dt>
+            <dd>{PRIORITY_LABELS[issue.priority] || issue.priority}</dd>
+          </div>
+          <div>
+            <dt>Assigned to</dt>
+            <dd>{issue.assignedTo?.name || 'Not assigned yet'}</dd>
+          </div>
+        </dl>
+
         <ImageGallery images={issue.images} />
 
         <p className="detail-description">{issue.description}</p>
 
         <UpvoteButton issue={issue} onUpdate={handleUpvoteUpdate} />
+
+        {/* Renders nothing unless the logged-in user may act on this issue. After a
+            save it reloads the issue, which refreshes the timeline below too. */}
+        <IssueStatusPanel issue={issue} onUpdated={fetchIssue} />
 
         <section className="detail-section">
           <h2>Status timeline</h2>

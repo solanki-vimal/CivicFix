@@ -1,5 +1,3 @@
-// Matches Server/controllers/issueController.js and commentController.js.
-
 import axiosClient from './axiosClient';
 
 // filters: { category, status, department, lng, lat, radius, page, limit }
@@ -65,8 +63,9 @@ export const getMyIssues = async ({ page, limit } = {}) => {
   return data; // { success, data: [...issues], pagination }
 };
 
-// export const updateIssueStatus = async (id, payload) => {
-//   const { data } = await axiosClient.patch(`/issues/${id}/status`, payload);
-//   return data; // { success, data: issue }
-// };
-
+// Staff / dept admin / super admin: change status, priority or assignee
+// (Server: PATCH /api/issues/:id/status). Send only the fields that changed.
+export const updateIssueStatus = async (id, changes) => {
+  const { data } = await axiosClient.patch(`/issues/${id}/status`, changes);
+  return data; // { success, message, data: issue }
+};
