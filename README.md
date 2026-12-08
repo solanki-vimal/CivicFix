@@ -22,12 +22,12 @@ A full-stack MERN web application where citizens report local infrastructure pro
 | 8 | Issue report form, validation, image preview, map pin, geolocation, and multipart submission | Implemented |
 | 9 | Super Admin and department-scoped dashboards and management views | Implemented |
 | 10 | In-app notifications, per-user real-time unread updates, status-change email, and official-comment badge | Implemented; integration verification remains |
-| 11 | PWA setup, Cloudinary WebP optimization, API response consistency, profile page, password reset UI, upvote milestones, and role-view polish | In progress |
+| 11 | PWA setup, Cloudinary WebP optimization, API response consistency, profile page, password reset UI, upvote milestones, and role-view polish | Implemented; final role/account verification remains |
 | 12 | Vercel, Render, and Atlas deployment, production configuration, published Postman collection, architecture diagram, and final testing | Pending |
 
-**Phase 11 already implemented:** manifest, 192px/512px app icons, service worker, app-shell precache, offline fallback/status, install guidance, Cloudinary WebP transformation, and forgot/reset-password screens.
+**Phase 11 implemented:** manifest, 192px/512px app icons, service worker, app-shell precache, offline fallback/status, install guidance, Cloudinary WebP transformation, forgot/reset-password screens, editable profile display name, milestone notifications at 5/10/25/50/100 upvotes, standardized API responses, and role-scoped navigation/routes.
 
-**Phase 11 still to do:** profile page, upvote-milestone notifications, remaining role-specific polish, and testing the complete app together (including install/offline behavior). API responses now use a shared success envelope; see [API response shape](#api-response-shape).
+**Phase 11 verification:** the production client build and server syntax checks pass. The PWA was manually tested earlier; authenticated profile and milestone flows still need a live check with citizen and staff/admin accounts. API responses use a shared success envelope; see [API response shape](#api-response-shape).
 
 The service worker is registered in production builds only. Use `npm run build` followed by `npm run preview` from `Client/` when checking install and offline behavior locally.
 
@@ -219,9 +219,10 @@ Frontend features are tested manually in-browser against the real running backen
 
 These items were identified during a later server review and are not separate phases in the supplied plan:
 
-- Define and enforce allowed issue status transitions.
 - Remove uploaded Cloudinary assets when issue creation fails, and align the image-count limits across route, middleware, and schema.
 - Make user-role updates and department-head changes transactional.
+
+Issue status transitions are now enforced on the server and reflected in the issue-management form: pending → open/rejected; open → in progress/resolved/rejected; in progress → open/resolved/rejected; resolved or rejected → open.
 
 ## License
 

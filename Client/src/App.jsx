@@ -16,6 +16,7 @@ import DepartmentsPage from './pages/DepartmentsPage';
 import CategoriesPage from './pages/CategoriesPage';
 import UsersPage from './pages/UsersPage';
 import NetworkStatusBanner from './components/NetworkStatusBanner';
+import ProfilePage from './pages/ProfilePage';
 
 // Loaded on demand: the charting library is large, and only admins ever need it.
 const AdminDashboardPage = lazy(() => import('./pages/AdminDashboardPage'));
@@ -40,8 +41,12 @@ export default function App() {
         {/* Logged-out visitors are sent to /login and returned here afterwards
             (LoginPage honours location.state.from). */}
         <Route element={<ProtectedRoute />}>
-          <Route path="/report" element={<ReportIssuePage />} />
-          <Route path="/my-reports" element={<MyReportsPage />} />
+          <Route path="/profile" element={<ProfilePage />} />
+
+          <Route element={<RequireRole roles={['citizen']} />}>
+            <Route path="/report" element={<ReportIssuePage />} />
+            <Route path="/my-reports" element={<MyReportsPage />} />
+          </Route>
 
           <Route element={<RequireRole roles={['staff', 'dept_admin']} />}>
             <Route path="/queue" element={<QueuePage />} />

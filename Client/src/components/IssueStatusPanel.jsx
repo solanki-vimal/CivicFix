@@ -10,7 +10,7 @@ import { STATUS_LABELS } from './StatusBadge';
 import { useAuth } from '../context/AuthContext';
 import * as issueApi from '../api/issueApi';
 import * as userApi from '../api/userApi';
-import { buildStatusSchema, PRIORITIES, STATUSES } from '../validation/statusSchemas';
+import { availableStatuses, buildStatusSchema, PRIORITIES } from '../validation/statusSchemas';
 import { PRIORITY_LABELS, buildPayload, canAssign, canManageIssue, toDefaults } from '../utils/issueManagement';
 import { idOf } from '../utils/ids';
 import './forms.css';
@@ -102,7 +102,7 @@ export default function IssueStatusPanel({ issue, onUpdated }) {
       <form onSubmit={handleSubmit(onSubmit)} noValidate>
         <div className="manage-grid">
           <FormField as="select" id="manage-status" label="Status" error={errors.status} {...register('status')}>
-            {STATUSES.map((status) => (
+            {availableStatuses(issue.status).map((status) => (
               <option key={status} value={status}>
                 {STATUS_LABELS[status]}
               </option>

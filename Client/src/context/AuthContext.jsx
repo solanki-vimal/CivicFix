@@ -7,6 +7,7 @@
 
 import { createContext, useContext, useEffect, useState, useCallback } from 'react';
 import * as authApi from '../api/authApi';
+import * as userApi from '../api/userApi';
 
 const AuthContext = createContext(null);
 
@@ -39,7 +40,13 @@ export function AuthProvider({ children }) {
     setUser(null);
   }, []);
 
-  const value = { user, loading, isAuthenticated: !!user, signup, login, logout };
+  const updateProfile = useCallback(async (changes) => {
+    const res = await userApi.updateMyProfile(changes);
+    setUser(res.data);
+    return res;
+  }, []);
+
+  const value = { user, loading, isAuthenticated: !!user, signup, login, logout, updateProfile };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

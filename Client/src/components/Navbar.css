@@ -26,8 +26,37 @@
   font-size: 0.95rem;
 }
 
+.navbar-feed-link {
+  text-underline-offset: 5px;
+}
+
+.navbar-links a.active:not(.navbar-cta) {
+  text-decoration: underline;
+  text-decoration-color: var(--color-accent);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 6px;
+}
+
+.navbar-links a.navbar-cta.active {
+  box-shadow: inset 0 -3px var(--color-brand);
+}
+
+.navbar-account {
+  display: grid;
+  gap: 1px;
+  padding-left: 14px;
+  border-left: 1px solid rgba(239, 242, 237, 0.35);
+  line-height: 1.2;
+}
+
+.navbar-account-label {
+  color: rgba(239, 242, 237, 0.75);
+  font-size: 0.68rem;
+}
+
 .navbar-username {
   font-size: 0.95rem;
+  font-weight: 600;
 }
 
 .navbar-cta {
@@ -207,6 +236,15 @@
     justify-content: space-between;
     gap: 10px;
     flex-wrap: wrap;
+  }
+
+  .navbar-account {
+    padding-left: 0;
+    border-left: 0;
+  }
+
+  .navbar-account-label {
+    display: none;
   }
 
   .notification-popover {

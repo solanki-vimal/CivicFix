@@ -32,5 +32,8 @@ const updateRoleSchema = z
   });
 
 const updateUserStatusSchema = z.object({ isActive: z.boolean() });
+const updateMyProfileSchema = z.object({
+  name: z.string().trim().min(2, 'Name must be at least 2 characters').max(80, 'Name must be under 80 characters'),
+});
 
-module.exports = { listUsersQuerySchema, updateRoleSchema, updateUserStatusSchema };
+module.exports = { listUsersQuerySchema, updateRoleSchema, updateUserStatusSchema, updateMyProfileSchema };

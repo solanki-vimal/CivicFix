@@ -40,6 +40,7 @@ const sendTokenResponse = (user, statusCode, res, message) => {
       role: user.role,
       avatar: user.avatar,
       department: user.department || null,
+      createdAt: user.createdAt,
     }, { statusCode, ...(message ? { message } : {}) });
 };
 

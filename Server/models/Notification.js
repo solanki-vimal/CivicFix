@@ -19,6 +19,11 @@ const notificationSchema = new mongoose.Schema(
       ref: 'Issue',
       default: null, // nullable — a future account-level notification wouldn't need one
     },
+    milestone: {
+      type: Number,
+      min: 1,
+      default: null,
+    },
     message: {
       type: String,
       required: [true, 'message is required'],
@@ -35,5 +40,9 @@ const notificationSchema = new mongoose.Schema(
 // The list is sorted by createdAt; unread count is a separate user/read query.
 notificationSchema.index({ user: 1, createdAt: -1 });
 notificationSchema.index({ user: 1, isRead: 1, createdAt: -1 });
+notificationSchema.index(
+  { issue: 1, type: 1, milestone: 1 },
+  { unique: true, partialFilterExpression: { type: 'upvote_milestone' } }
+);
 
 module.exports = mongoose.model('Notification', notificationSchema);

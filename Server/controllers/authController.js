@@ -101,6 +101,7 @@ const getMe = asyncHandler(async (req, res) => {
       role: req.user.role,
       avatar: req.user.avatar,
       department: req.user.department || null,
+      createdAt: req.user.createdAt,
     });
 });
 

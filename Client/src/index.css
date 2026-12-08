@@ -84,13 +84,92 @@ input {
 }
 
 .network-status-banner {
-  position: relative;
+  position: sticky;
+  top: 0;
   z-index: 1200;
-  padding: 8px 16px;
-  background: #7a381f;
-  color: #fff;
-  font-size: 0.88rem;
-  text-align: center;
+  padding: 9px 20px;
+  border-bottom: 1px solid #e5d4aa;
+  background: #fff7e6;
+  color: #4b3a18;
+  box-shadow: 0 2px 8px rgba(23, 36, 32, 0.08);
+}
+
+.network-status-banner.is-restored {
+  border-color: #c4dfd0;
+  background: #edf7f1;
+  color: #214c39;
+}
+
+.network-status-content {
+  display: flex;
+  width: min(100%, 1200px);
+  min-height: 38px;
+  align-items: center;
+  gap: 12px;
+  margin: 0 auto;
+}
+
+.network-status-icon {
+  display: grid;
+  width: 36px;
+  height: 36px;
+  flex: 0 0 36px;
+  place-items: center;
+  border-radius: 50%;
+  background: rgba(214, 164, 25, 0.2);
+  color: #805b08;
+}
+
+.is-restored .network-status-icon {
+  background: #d9ecdf;
+  color: #2f7d5d;
+}
+
+.network-status-icon svg {
+  width: 19px;
+  height: 19px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2;
+}
+
+.network-status-copy {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+  font-size: 0.86rem;
+  line-height: 1.35;
+}
+
+.network-status-copy strong {
+  font-size: 0.9rem;
+}
+
+.network-status-label {
+  margin-left: auto;
+  padding: 4px 9px;
+  border: 1px solid #e5d4aa;
+  border-radius: 999px;
+  color: #6a501c;
+  font-size: 0.72rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+@media (max-width: 560px) {
+  .network-status-banner {
+    padding: 9px 12px;
+  }
+
+  .network-status-content {
+    gap: 9px;
+  }
+
+  .network-status-label {
+    display: none;
+  }
 }
 
 /* Visible keyboard focus everywhere — never suppressed */

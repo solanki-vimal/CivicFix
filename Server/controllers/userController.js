@@ -12,6 +12,28 @@ const { sendSuccess } = require('../utils/apiResponse');
 
 const escapeRegex = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
+const profileData = (user) => ({
+  _id: user._id,
+  name: user.name,
+  email: user.email,
+  role: user.role,
+  avatar: user.avatar,
+  department: user.department || null,
+  createdAt: user.createdAt,
+});
+
+const getMyProfile = asyncHandler(async (req, res) => {
+  await req.user.populate('department', 'name');
+  sendSuccess(res, profileData(req.user));
+});
+
+const updateMyProfile = asyncHandler(async (req, res) => {
+  req.user.name = req.body.name;
+  await req.user.save();
+  await req.user.populate('department', 'name');
+  sendSuccess(res, profileData(req.user), { message: 'Profile updated' });
+});
+
 // @desc   List users with filters (role, department, isActive, search by
 //         name/email) and pagination. Dept admins only ever see the staff of
 //         their own department, whatever filters they pass.
@@ -145,4 +167,4 @@ const updateUserStatus = asyncHandler(async (req, res, next) => {
     }, { message: isActive ? 'User activated' : 'User deactivated' });
 });
 
-module.exports = { getUsers, updateUserRole, updateUserStatus };
+module.exports = { getUsers, getMyProfile, updateMyProfile, updateUserRole, updateUserStatus };

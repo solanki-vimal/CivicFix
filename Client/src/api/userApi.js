@@ -7,6 +7,16 @@ export const getUsers = async (params = {}) => {
   return data; // { success, data: [...users], meta: { pagination } }
 };
 
+export const getMyProfile = async () => {
+  const { data } = await axiosClient.get('/users/me/profile');
+  return data;
+};
+
+export const updateMyProfile = async (changes) => {
+  const { data } = await axiosClient.patch('/users/me/profile', changes);
+  return data;
+};
+
 export const updateUserRole = async (id, changes) => {
   const { data } = await axiosClient.patch(`/users/${id}/role`, changes);
   return data;

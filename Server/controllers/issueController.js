@@ -19,6 +19,7 @@ const { uploadIssueImages } = require('../utils/uploadToCloudinary');
 const { emitToIssueAdmins, emitToIssueRoom, emitToUser } = require('../config/socket');
 const { buildIssueStatusEmail } = require('../utils/sendEmail');
 const { sendSuccess } = require('../utils/apiResponse');
+const { canTransitionIssueStatus } = require('../utils/issueStatusTransitions');
 
 const STATUS_LABELS = {
   pending: 'Pending',
@@ -27,6 +28,8 @@ const STATUS_LABELS = {
   resolved: 'Resolved',
   rejected: 'Rejected',
 };
+
+const UPVOTE_MILESTONES = new Set([5, 10, 25, 50, 100]);
 
 const populateIssueRefs = (query) =>
   query
@@ -233,6 +236,10 @@ const updateIssueStatus = asyncHandler(async (req, res, next) => {
       const { status, assignedTo, priority, rejectionReason, note } = req.body;
       const fromStatus = issue.status;
 
+      if (status && !canTransitionIssueStatus(fromStatus, status)) {
+        throw new AppError(`Issue status cannot change from ${fromStatus} to ${status}`, 400);
+      }
+
       if (status) issue.status = status;
       if (assignedTo !== undefined) {
         if (assignedTo === null) {
@@ -347,43 +354,83 @@ const toggleUpvote = asyncHandler(async (req, res, next) => {
   const toggleInTransaction = async () => {
     const session = await mongoose.startSession();
     let result;
+    let notificationPayload;
     try {
       await session.withTransaction(async () => {
-        const issue = await Issue.findById(req.params.id).select('upvoteCount').session(session);
+        result = null;
+        notificationPayload = null;
+        const issue = await Issue.findById(req.params.id)
+          .select('upvoteCount reportedBy title')
+          .session(session);
         if (!issue) throw new AppError('Issue not found', 404);
 
         const existingVote = await IssueVote.findOne({ issue: issue._id, user: req.user._id }).session(session);
-        const count = issue.upvoteCount || 0;
 
         if (existingVote) {
           await IssueVote.deleteOne({ _id: existingVote._id }, { session });
-          const upvoteCount = Math.max(0, count - 1);
-          await Issue.updateOne({ _id: issue._id }, { $set: { upvoteCount } }, { session });
-          result = { upvoteCount, hasUpvoted: false };
+          const updatedIssue = await Issue.findByIdAndUpdate(
+            issue._id,
+            [{ $set: { upvoteCount: { $max: [0, { $subtract: [{ $ifNull: ['$upvoteCount', 0] }, 1] }] } } }],
+            { new: true, session }
+          ).select('upvoteCount');
+          result = { upvoteCount: updatedIssue.upvoteCount, hasUpvoted: false };
         } else {
           await IssueVote.create([{ issue: issue._id, user: req.user._id }], { session });
-          const upvoteCount = count + 1;
-          await Issue.updateOne({ _id: issue._id }, { $set: { upvoteCount } }, { session });
-          result = { upvoteCount, hasUpvoted: true };
+          const updatedIssue = await Issue.findByIdAndUpdate(
+            issue._id,
+            { $inc: { upvoteCount: 1 } },
+            { new: true, session }
+          ).select('upvoteCount');
+          result = { upvoteCount: updatedIssue.upvoteCount, hasUpvoted: true };
+
+          if (
+            UPVOTE_MILESTONES.has(updatedIssue.upvoteCount) &&
+            String(issue.reportedBy) !== String(req.user._id)
+          ) {
+            const alreadyNotified = await Notification.exists({
+              issue: issue._id,
+              type: 'upvote_milestone',
+              milestone: updatedIssue.upvoteCount,
+            }).session(session);
+            if (!alreadyNotified) {
+              const message = `Your issue “${issue.title}” has reached ${updatedIssue.upvoteCount} upvotes.`;
+              const [notification] = await Notification.create(
+                [{
+                  user: issue.reportedBy,
+                  type: 'upvote_milestone',
+                  issue: issue._id,
+                  milestone: updatedIssue.upvoteCount,
+                  message,
+                }],
+                { session }
+              );
+              notificationPayload = notification.toObject();
+            }
+          }
         }
       });
-      return result;
+      return { result, notificationPayload };
     } finally {
       await session.endSession();
     }
   };
 
-  let result;
+  let outcome;
   try {
-    result = await toggleInTransaction();
+    outcome = await toggleInTransaction();
   } catch (error) {
     // A simultaneous request by the same user can hit the unique vote index.
     // Retry once so the two toggles still settle to the correct final state.
-    if (error.code !== 11000) throw error;
-    result = await toggleInTransaction();
+    const isDuplicateVote = error.code === 11000 &&
+      error.keyPattern?.issue === 1 && error.keyPattern?.user === 1;
+    if (!isDuplicateVote) throw error;
+    outcome = await toggleInTransaction();
   }
 
-  sendSuccess(res, result);
+  if (outcome.notificationPayload) {
+    emitToUser(outcome.notificationPayload.user, 'notification:new', outcome.notificationPayload);
+  }
+  sendSuccess(res, outcome.result);
 });
 
 
