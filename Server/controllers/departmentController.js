@@ -1,6 +1,7 @@
 const asyncHandler = require('express-async-handler');
 const Department = require('../models/Department');
 const AppError = require('../utils/AppError');
+const { sendSuccess } = require('../utils/apiResponse');
 
 // @desc   List all active departments (used to populate category dropdowns)
 // @route  GET /api/departments
@@ -10,7 +11,7 @@ const getDepartments = asyncHandler(async (req, res) => {
     .populate('headAdmin', 'name email')
     .sort({ name: 1 });
 
-  res.status(200).json({ success: true, data: departments });
+  sendSuccess(res, departments);
 });
 
 // Management list includes inactive departments; kept on a private route so
@@ -19,7 +20,7 @@ const getDepartmentsForAdmin = asyncHandler(async (req, res) => {
   const departments = await Department.find()
     .populate('headAdmin', 'name email isActive')
     .sort({ name: 1 });
-  res.status(200).json({ success: true, data: departments });
+  sendSuccess(res, departments);
 });
 
 // @desc   Create a new department
@@ -34,7 +35,7 @@ const createDepartment = asyncHandler(async (req, res, next) => {
       description,
       createdBy: req.user._id,
     });
-    res.status(201).json({ success: true, data: department });
+    sendSuccess(res, department, { statusCode: 201 });
   } catch (error) {
     if (error.code === 11000) {
       return next(new AppError('A department with this name already exists', 409));
@@ -56,7 +57,7 @@ const updateDepartment = asyncHandler(async (req, res, next) => {
 
   try {
     await department.save();
-    res.status(200).json({ success: true, message: 'Department updated', data: department });
+    sendSuccess(res, department, { message: 'Department updated' });
   } catch (error) {
     if (error.code === 11000) {
       return next(new AppError('A department with this name already exists', 409));
@@ -77,7 +78,7 @@ const deleteDepartment = asyncHandler(async (req, res, next) => {
   department.isActive = false;
   await department.save();
 
-  res.status(200).json({ success: true, message: 'Department deactivated' });
+  sendSuccess(res, null, { message: 'Department deactivated' });
 });
 
 module.exports = { getDepartments, getDepartmentsForAdmin, createDepartment, updateDepartment, deleteDepartment };

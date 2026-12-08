@@ -18,6 +18,7 @@ const { resolveDepartmentForCategory } = require('./categoryController');
 const { uploadIssueImages } = require('../utils/uploadToCloudinary');
 const { emitToIssueAdmins, emitToIssueRoom, emitToUser } = require('../config/socket');
 const { buildIssueStatusEmail } = require('../utils/sendEmail');
+const { sendSuccess } = require('../utils/apiResponse');
 
 const STATUS_LABELS = {
   pending: 'Pending',
@@ -88,7 +89,8 @@ const createIssue = asyncHandler(async (req, res, next) => {
     department: issue.department,
   });
 
-  res.status(201).json({ success: true, data: issue });
+  const populatedIssue = await populateIssueRefs(Issue.findById(issue._id));
+  sendSuccess(res, populatedIssue, { statusCode: 201 });
 });
 
 // @desc   List issues with filters: category, status, department,
@@ -138,11 +140,7 @@ const getIssues = asyncHandler(async (req, res) => {
 
   const [issues, total] = await Promise.all([query, Issue.countDocuments(countFilter)]);
 
-  res.status(200).json({
-    success: true,
-    data: issues,
-    pagination: { page, limit, total },
-  });
+  sendSuccess(res, issues, { meta: { pagination: { page, limit, total } } });
 });
 
 // Department queue is private and derives its department from the signed-in
@@ -164,7 +162,7 @@ const getQueueIssues = asyncHandler(async (req, res, next) => {
     Issue.countDocuments(filter),
   ]);
 
-  res.status(200).json({ success: true, data: issues, pagination: { page, limit, total } });
+  sendSuccess(res, issues, { meta: { pagination: { page, limit, total } } });
 });
 
 // @desc   The logged-in citizen's own reported issues
@@ -181,7 +179,7 @@ const getMyIssues = asyncHandler(async (req, res) => {
     Issue.countDocuments(filter),
   ]);
 
-  res.status(200).json({ success: true, data: issues, pagination: { page, limit, total } });
+  sendSuccess(res, issues, { meta: { pagination: { page, limit, total } } });
 });
 
 // @desc   Full issue detail with populated refs
@@ -200,7 +198,7 @@ const getIssueById = asyncHandler(async (req, res, next) => {
     .sort({ createdAt: 1 })
     .populate('changedBy', 'name avatar role');
 
-  res.status(200).json({ success: true, data: { ...issue.toObject(), statusHistory } });
+  sendSuccess(res, { ...issue.toObject(), statusHistory });
 });
 
 // @desc   Update status, assignee, priority, or rejection reason.
@@ -328,7 +326,7 @@ const updateIssueStatus = asyncHandler(async (req, res, next) => {
   if (notificationPayload) emitToUser(notificationPayload.user, 'notification:new', notificationPayload);
 
   const populated = await populateIssueRefs(Issue.findById(issueId));
-  res.status(200).json({ success: true, message: 'Status updated', data: populated });
+  sendSuccess(res, populated, { message: 'Status updated' });
 });
 
 // @desc   Check whether the current citizen has voted on this issue
@@ -339,7 +337,7 @@ const getUpvoteState = asyncHandler(async (req, res, next) => {
   if (!issueExists) return next(new AppError('Issue not found', 404));
 
   const hasUpvoted = !!(await IssueVote.exists({ issue: req.params.id, user: req.user._id }));
-  res.status(200).json({ success: true, data: { hasUpvoted } });
+  sendSuccess(res, { hasUpvoted });
 });
 
 // @desc   Toggle a vote stored separately from the issue document
@@ -385,7 +383,7 @@ const toggleUpvote = asyncHandler(async (req, res, next) => {
     result = await toggleInTransaction();
   }
 
-  res.status(200).json({ success: true, data: result });
+  sendSuccess(res, result);
 });
 
 

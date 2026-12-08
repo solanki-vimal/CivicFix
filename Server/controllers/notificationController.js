@@ -3,6 +3,7 @@ const mongoose = require('mongoose');
 const Notification = require('../models/Notification');
 const AppError = require('../utils/AppError');
 const { emitToUser } = require('../config/socket');
+const { sendSuccess } = require('../utils/apiResponse');
 
 const listNotifications = asyncHandler(async (req, res) => {
   const { page, limit } = req.query;
@@ -15,11 +16,8 @@ const listNotifications = asyncHandler(async (req, res) => {
     Notification.countDocuments({ ...filter, isRead: false }),
   ]);
 
-  res.status(200).json({
-    success: true,
-    data: notifications,
-    unreadCount,
-    pagination: { page, limit, total },
+  sendSuccess(res, notifications, {
+    meta: { unreadCount, pagination: { page, limit, total } },
   });
 });
 
@@ -39,11 +37,11 @@ const markNotificationRead = asyncHandler(async (req, res, next) => {
       notificationId: String(notification._id),
       unreadCount,
     });
-    return res.status(200).json({ success: true, data: notification, unreadCount });
+    return sendSuccess(res, notification, { meta: { unreadCount } });
   }
 
   const unreadCount = await Notification.countDocuments({ user: req.user._id, isRead: false });
-  res.status(200).json({ success: true, data: notification, unreadCount });
+  sendSuccess(res, notification, { meta: { unreadCount } });
 });
 
 const markAllNotificationsRead = asyncHandler(async (req, res) => {
@@ -52,7 +50,7 @@ const markAllNotificationsRead = asyncHandler(async (req, res) => {
     { $set: { isRead: true } }
   );
   emitToUser(req.user._id, 'notification:read-all', { unreadCount: 0 });
-  res.status(200).json({ success: true, data: { updatedCount: result.modifiedCount } });
+  sendSuccess(res, { updatedCount: result.modifiedCount }, { meta: { unreadCount: 0 } });
 });
 
 module.exports = { listNotifications, markNotificationRead, markAllNotificationsRead };

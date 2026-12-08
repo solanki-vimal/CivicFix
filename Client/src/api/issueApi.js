@@ -8,7 +8,7 @@ export const getIssues = async (filters = {}) => {
     Object.entries(filters).filter(([, v]) => v !== undefined && v !== null && v !== '')
   );
   const { data } = await axiosClient.get('/issues', { params });
-  return data; // { success, data: [...issues], pagination }
+  return data; // { success, data: [...issues], meta: { pagination } }
 };
 
 // Staff and department admins: the backend scopes this queue to the signed-in
@@ -37,7 +37,7 @@ export const getIssueUpvoteState = async (id) => {
 
 export const getComments = async (issueId, { page, limit } = {}) => {
   const { data } = await axiosClient.get(`/issues/${issueId}/comments`, { params: { page, limit } });
-  return data; // { success, data: [...comments], pagination }
+  return data; // { success, data: [...comments], meta: { pagination } }
 };
 
 export const addComment = async (issueId, text) => {
@@ -74,7 +74,7 @@ export const createIssue = async ({ title, description, category, location, addr
 // The backend only supports page/limit here, not the feed's filters.
 export const getMyIssues = async ({ page, limit } = {}) => {
   const { data } = await axiosClient.get('/issues/mine', { params: { page, limit } });
-  return data; // { success, data: [...issues], pagination }
+  return data; // { success, data: [...issues], meta: { pagination } }
 };
 
 // Staff / dept admin / super admin: change status, priority or assignee

@@ -2,6 +2,7 @@
 // and the Google OAuth callback so all three issue tokens identically.
 
 const jwt = require('jsonwebtoken');
+const { sendSuccess } = require('./apiResponse');
 
 // Converts a duration string like '7d', '12h', '30m' to milliseconds for
 // cookie maxAge. Falls back to 7 days if the format isn't recognized.
@@ -32,20 +33,14 @@ const sendTokenResponse = (user, statusCode, res, message) => {
   const token = generateToken(user._id);
   res.cookie('token', token, cookieOptions());
 
-  const payload = {
-    success: true,
-    data: {
-      id: user._id,
+  sendSuccess(res, {
+      _id: user._id,
       name: user.name,
       email: user.email,
       role: user.role,
       avatar: user.avatar,
       department: user.department || null,
-    },
-  };
-  if (message) payload.message = message;
-
-  res.status(statusCode).json(payload);
+    }, { statusCode, ...(message ? { message } : {}) });
 };
 
 module.exports = { generateToken, sendTokenResponse, cookieOptions };

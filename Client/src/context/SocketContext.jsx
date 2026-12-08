@@ -38,7 +38,7 @@ export function SocketProvider({ children }) {
       socket.disconnect();
       if (socketRef.current === socket) socketRef.current = null;
     };
-  }, [loading, user?.id]);
+  }, [loading, user?._id]);
 
   const joinIssueRoom = useCallback((issueId) => socketRef.current?.emit('joinIssueRoom', issueId), []);
   const leaveIssueRoom = useCallback((issueId) => socketRef.current?.emit('leaveIssueRoom', issueId), []);

@@ -9,6 +9,7 @@ const { generateToken, sendTokenResponse, cookieOptions } = require('../utils/ge
 const { buildPasswordResetEmail } = require('../utils/sendEmail');
 const { enqueueEmail } = require('../services/emailQueue');
 const { disconnectUserSockets } = require('../config/socket');
+const { sendSuccess } = require('../utils/apiResponse');
 
 // @desc   Register a new citizen account
 // @route  POST /api/auth/signup
@@ -86,24 +87,21 @@ const logout = asyncHandler(async (req, res) => {
   delete clearOptions.maxAge;
   res.clearCookie('token', clearOptions);
   disconnectUserSockets(req.user._id);
-  res.status(200).json({ success: true, message: 'Logged out' });
+  sendSuccess(res, null, { message: 'Logged out' });
 });
 
 // @desc   Return the currently authenticated user
 // @route  GET /api/auth/me
 // @access Private
 const getMe = asyncHandler(async (req, res) => {
-  res.status(200).json({
-    success: true,
-    data: {
-      id: req.user._id,
+  sendSuccess(res, {
+      _id: req.user._id,
       name: req.user.name,
       email: req.user.email,
       role: req.user.role,
       avatar: req.user.avatar,
       department: req.user.department || null,
-    },
-  });
+    });
 });
 
 // @desc   Send a signed, time-limited password reset link via configured email provider
@@ -131,7 +129,7 @@ const forgotPassword = asyncHandler(async (req, res) => {
     }
   }
 
-  res.status(200).json({ success: true, message: 'Reset link sent to your email' });
+  sendSuccess(res, null, { message: 'Reset link sent to your email' });
 });
 
 // @desc   Verify the reset token and set a new password
@@ -154,7 +152,7 @@ const resetPassword = asyncHandler(async (req, res, next) => {
   user.resetPasswordExpires = null;
   await user.save();
 
-  res.status(200).json({ success: true, message: 'Password updated successfully' });
+  sendSuccess(res, null, { message: 'Password updated successfully' });
 });
 
 module.exports = {

@@ -23,7 +23,7 @@ export default function NotificationBell() {
     try {
       const result = await getNotifications();
       setNotifications(result.data);
-      setUnreadCount(result.unreadCount);
+      setUnreadCount(result.meta.unreadCount);
     } catch {
       setError('Notifications could not be loaded.');
     } finally {
@@ -86,7 +86,7 @@ export default function NotificationBell() {
         setNotifications((current) => current.map((item) =>
           item._id === notification._id ? { ...item, isRead: true } : item
         ));
-        setUnreadCount(result.unreadCount);
+        setUnreadCount(result.meta.unreadCount);
       } catch {
         setError('Could not update this notification. Try again.');
         return;

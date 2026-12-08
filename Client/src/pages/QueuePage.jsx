@@ -43,7 +43,7 @@ export default function QueuePage() {
       .then((res) => {
         if (cancelled) return;
         setIssues(res.data);
-        setTotal(res.pagination.total);
+        setTotal(res.meta.pagination.total);
         setPage(1);
       })
       .catch(() => !cancelled && setError('Could not load the department queue. Please try again.'))

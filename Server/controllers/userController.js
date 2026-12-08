@@ -8,6 +8,7 @@ const User = require('../models/User');
 const Department = require('../models/Department');
 const AppError = require('../utils/AppError');
 const { disconnectUserSockets, refreshUserAdminRooms } = require('../config/socket');
+const { sendSuccess } = require('../utils/apiResponse');
 
 const escapeRegex = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
@@ -49,7 +50,7 @@ const getUsers = asyncHandler(async (req, res, next) => {
     User.countDocuments(filter),
   ]);
 
-  res.status(200).json({ success: true, data: users, pagination: { page, limit, total } });
+  sendSuccess(res, users, { meta: { pagination: { page, limit, total } } });
 });
 
 // @desc   Change a user's role (and department)
@@ -102,18 +103,14 @@ const updateUserRole = asyncHandler(async (req, res, next) => {
   await user.populate('department', 'name');
   await refreshUserAdminRooms(user._id, user.role, user.department?._id || user.department);
 
-  res.status(200).json({
-    success: true,
-    message: 'Role updated',
-    data: {
+  sendSuccess(res, {
       _id: user._id,
       name: user.name,
       email: user.email,
       role: user.role,
       department: user.department || null,
       isActive: user.isActive,
-    },
-  });
+    }, { message: 'Role updated' });
 });
 
 // Activate or deactivate an account. A super admin cannot deactivate their
@@ -142,14 +139,10 @@ const updateUserStatus = asyncHandler(async (req, res, next) => {
   await user.save();
   if (!isActive) disconnectUserSockets(user._id);
   await user.populate('department', 'name');
-  res.status(200).json({
-    success: true,
-    message: isActive ? 'User activated' : 'User deactivated',
-    data: {
+  sendSuccess(res, {
       _id: user._id, name: user.name, email: user.email, role: user.role,
       department: user.department || null, isActive: user.isActive,
-    },
-  });
+    }, { message: isActive ? 'User activated' : 'User deactivated' });
 });
 
 module.exports = { getUsers, updateUserRole, updateUserStatus };

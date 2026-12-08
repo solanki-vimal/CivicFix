@@ -10,6 +10,7 @@ const User = require('../models/User');
 const AppError = require('../utils/AppError');
 const pipelines = require('../utils/analyticsPipelines');
 const { getTrendWindow, fillWeeklyTrend, getMonthBounds } = require('../utils/dateRanges');
+const { sendSuccess } = require('../utils/apiResponse');
 
 const MAX_LOCATIONS = 2000;
 
@@ -91,9 +92,7 @@ const getSummary = asyncHandler(async (req, res) => {
     (a, b) => b.openCount - a.openCount || a.name.localeCompare(b.name)
   );
 
-  res.status(200).json({
-    success: true,
-    data: {
+  sendSuccess(res, {
       scope: { department: department ? { _id: department._id, name: department.name } : null },
       totals: {
         total,
@@ -108,7 +107,6 @@ const getSummary = asyncHandler(async (req, res) => {
       departmentPerformance,
       topUnresolvedByUpvotes,
       staffWorkload,
-    },
   });
 });
 
@@ -135,7 +133,7 @@ const getLocations = asyncHandler(async (req, res) => {
       title: issue.title,
     }));
 
-  res.status(200).json({ success: true, data });
+  sendSuccess(res, data);
 });
 
 module.exports = { getSummary, getLocations };

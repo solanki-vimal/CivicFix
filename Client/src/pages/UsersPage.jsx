@@ -38,7 +38,7 @@ export default function UsersPage() {
   useEffect(() => {
     setLoading(true); setError('');
     userApi.getUsers({ role: roleFilter || undefined, isActive: activeFilter || undefined, search: search || undefined, page, limit: PAGE_SIZE })
-      .then((res) => { setUsers(res.data); setTotal(res.pagination.total); })
+      .then((res) => { setUsers(res.data); setTotal(res.meta.pagination.total); })
       .catch((err) => setError(err.response?.data?.message || 'Could not load users.'))
       .finally(() => setLoading(false));
   }, [roleFilter, activeFilter, search, page]);
@@ -78,7 +78,7 @@ export default function UsersPage() {
     try {
       await userApi.updateUserStatus(member._id, !member.isActive);
       const response = await userApi.getUsers({ role: roleFilter || undefined, isActive: activeFilter || undefined, search: search || undefined, page, limit: PAGE_SIZE });
-      setUsers(response.data); setTotal(response.pagination.total);
+      setUsers(response.data); setTotal(response.meta.pagination.total);
       setNotice(member.isActive ? 'User deactivated.' : 'User reactivated.');
     } catch (err) {
       setError(err.response?.data?.message || 'Could not change user status.');
@@ -99,7 +99,7 @@ export default function UsersPage() {
         <table className="admin-management-table"><thead><tr><th>User</th><th>Role</th><th>Department</th><th>Status</th><th>Actions</th></tr></thead>
           <tbody>{users.map((member) => {
             const draft = roleDraft(member);
-            const isSelf = String(currentUser?.id) === String(member._id);
+            const isSelf = String(currentUser?._id) === String(member._id);
             const roleChanged = draft.role !== member.role || ((draft.role === 'staff' || draft.role === 'dept_admin') && draft.department !== idOf(member.department));
             return <tr key={member._id} className={member.isActive ? '' : 'admin-inactive-row'}>
               <td>{member.name}<span className="admin-inline-note">{member.email}</span></td>

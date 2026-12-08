@@ -4,7 +4,7 @@ import axiosClient from './axiosClient';
 
 export const getUsers = async (params = {}) => {
   const { data } = await axiosClient.get('/users', { params });
-  return data; // { success, data: [...users], pagination }
+  return data; // { success, data: [...users], meta: { pagination } }
 };
 
 export const updateUserRole = async (id, changes) => {

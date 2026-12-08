@@ -65,13 +65,9 @@ const errorHandler = (error, req, res, next) => {
 
   console.error(`[Error Handler] ${error.stack}`);
 
-  // Format as requested: { success: false, message: "..." }
-  res.json({
-    success: false,
-    message,
-    // Include stack trace only in development mode for debugging
-    stack: process.env.NODE_ENV === 'development' ? error.stack : undefined,
-  });
+  // Keep the public error envelope stable across environments. Stack traces
+  // remain in server logs and are never part of the API contract.
+  res.json({ success: false, message });
 };
 
 module.exports = { notFound, errorHandler };

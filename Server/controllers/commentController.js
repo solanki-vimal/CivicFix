@@ -2,6 +2,7 @@ const asyncHandler = require('express-async-handler');
 const Comment = require('../models/Comment');
 const Issue = require('../models/Issue');
 const AppError = require('../utils/AppError');
+const { sendSuccess } = require('../utils/apiResponse');
 
 // @desc   Add a comment to an issue. isOfficialUpdate is set true
 //         automatically when the poster's role isn't 'citizen' — the
@@ -31,7 +32,7 @@ const addComment = asyncHandler(async (req, res, next) => {
 
   const populated = await comment.populate('user', 'name avatar role');
 
-  res.status(201).json({ success: true, data: populated });
+  sendSuccess(res, populated, { statusCode: 201 });
 });
 
 // @desc   List comments for an issue, newest first
@@ -53,7 +54,7 @@ const getComments = asyncHandler(async (req, res, next) => {
     Comment.countDocuments(filter),
   ]);
 
-  res.status(200).json({ success: true, data: comments, pagination: { page, limit, total } });
+  sendSuccess(res, comments, { meta: { pagination: { page, limit, total } } });
 });
 
 module.exports = { addComment, getComments };

@@ -29,7 +29,7 @@ function MyReportsList() {
       .then((res) => {
         if (cancelled) return;
         setIssues(res.data);
-        setTotal(res.pagination.total);
+        setTotal(res.meta.pagination.total);
       })
       .catch(() => !cancelled && setError('Could not load your reports. Please try again.'))
       .finally(() => !cancelled && setLoading(false));

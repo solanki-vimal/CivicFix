@@ -27,7 +27,7 @@ A full-stack MERN web application where citizens report local infrastructure pro
 
 **Phase 11 already implemented:** manifest, 192px/512px app icons, service worker, app-shell precache, offline fallback/status, install guidance, Cloudinary WebP transformation, and forgot/reset-password screens.
 
-**Phase 11 still to do:** profile page, upvote-milestone notifications, API response consistency review, remaining role-specific polish, and testing the complete app together (including install/offline behavior).
+**Phase 11 still to do:** profile page, upvote-milestone notifications, remaining role-specific polish, and testing the complete app together (including install/offline behavior). API responses now use a shared success envelope; see [API response shape](#api-response-shape).
 
 The service worker is registered in production builds only. Use `npm run build` followed by `npm run preview` from `Client/` when checking install and offline behavior locally.
 
@@ -88,6 +88,22 @@ npm install
 npm run dev
 ```
 Starts on `http://localhost:5173`. This exact port matters — the backend's `CLIENT_URL`, CORS policy, and Socket.io CORS check are all set to `http://localhost:5173`; if Vite falls back to a different port because 5173 is already in use, requests will fail CORS.
+
+### API response shape
+
+Successful JSON API responses use `{ success: true, data, message?, meta? }`. `data` is always present (and is `null` when an action has no resource result). Pagination and additional counts are grouped in `meta`, for example:
+
+```json
+{
+  "success": true,
+  "data": [],
+  "meta": {
+    "pagination": { "page": 1, "limit": 20, "total": 0 }
+  }
+}
+```
+
+Errors use `{ success: false, message }`; internal stack traces are kept in server logs. Resource identifiers use MongoDB's `_id` field, including the authenticated user. Health endpoints and redirect-based Google OAuth are operational flow exceptions to the JSON API envelope.
 
 ### Environment Variables
 

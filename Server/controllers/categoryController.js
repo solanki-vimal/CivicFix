@@ -2,6 +2,7 @@ const asyncHandler = require('express-async-handler');
 const Category = require('../models/Category');
 const Department = require('../models/Department');
 const AppError = require('../utils/AppError');
+const { sendSuccess } = require('../utils/apiResponse');
 
 // @desc   List all active categories, optionally filtered to one department
 //         (?department=<id> — used to populate a department-scoped dropdown)
@@ -17,7 +18,7 @@ const getCategories = asyncHandler(async (req, res) => {
     .populate('department', 'name')
     .sort({ name: 1 });
 
-  res.status(200).json({ success: true, data: categories });
+  sendSuccess(res, categories);
 });
 
 // Super-admin management list includes inactive categories. Public category
@@ -28,7 +29,7 @@ const getCategoriesForAdmin = asyncHandler(async (req, res) => {
   const categories = await Category.find(filter)
     .populate('department', 'name isActive')
     .sort({ name: 1 });
-  res.status(200).json({ success: true, data: categories });
+  sendSuccess(res, categories);
 });
 
 // @desc   Create a category linked to a department
@@ -50,7 +51,7 @@ const createCategory = asyncHandler(async (req, res, next) => {
       department,
       createdBy: req.user._id,
     });
-    res.status(201).json({ success: true, data: category });
+    sendSuccess(res, category, { statusCode: 201 });
   } catch (error) {
     if (error.code === 11000) {
       return next(new AppError('A category with this name already exists in this department', 409));
@@ -88,7 +89,7 @@ const updateCategory = asyncHandler(async (req, res, next) => {
 
   try {
     await category.save();
-    res.status(200).json({ success: true, message: 'Category updated', data: category });
+    sendSuccess(res, category, { message: 'Category updated' });
   } catch (error) {
     if (error.code === 11000) {
       return next(new AppError('A category with this name already exists in this department', 409));
@@ -109,7 +110,7 @@ const deleteCategory = asyncHandler(async (req, res, next) => {
   category.isActive = false;
   await category.save();
 
-  res.status(200).json({ success: true, message: 'Category deactivated' });
+  sendSuccess(res, null, { message: 'Category deactivated' });
 });
 
 // Resolves which department a category currently routes to. This is the
