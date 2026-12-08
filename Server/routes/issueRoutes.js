@@ -19,6 +19,7 @@ const { protect, authorize } = require('../middleware/auth');
 const validate = require('../middleware/validate');
 const { validateQuery } = require('../middleware/validate');
 const upload = require('../middleware/upload');
+const { MAX_ISSUE_IMAGES } = require('../constants/issueLimits');
 const {
   createIssueSchema,
   updateStatusSchema,
@@ -31,7 +32,7 @@ router.post(
   '/', 
   protect, 
   authorize('citizen'), 
-  upload.array('images', 5),
+  upload.array('images', MAX_ISSUE_IMAGES),
   validate(createIssueSchema),  
   createIssue
 );

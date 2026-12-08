@@ -219,10 +219,11 @@ Frontend features are tested manually in-browser against the real running backen
 
 These items were identified during a later server review and are not separate phases in the supplied plan:
 
-- Remove uploaded Cloudinary assets when issue creation fails, and align the image-count limits across route, middleware, and schema.
 - Make user-role updates and department-head changes transactional.
 
-Issue status transitions are now enforced on the server and reflected in the issue-management form: pending → open/rejected; open → in progress/resolved/rejected; in progress → open/resolved/rejected; resolved or rejected → open.
+Issue status transitions are enforced on the server and reflected in the issue-management form: pending → open/rejected; open → in progress/resolved/rejected; in progress → open/resolved/rejected; resolved or rejected → open.
+
+Issue image uploads now use one three-image limit across the client, route, middleware, and schema. Successfully uploaded Cloudinary assets are removed if another upload or the issue/history transaction fails.
 
 ## License
 

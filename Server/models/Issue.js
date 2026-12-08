@@ -3,6 +3,7 @@
 // department directly without a join back through category.
 
 const mongoose = require('mongoose');
+const { MAX_ISSUE_IMAGES } = require('../constants/issueLimits');
 
 const issueSchema = new mongoose.Schema(
   {
@@ -68,8 +69,8 @@ const issueSchema = new mongoose.Schema(
       type: [String], // Cloudinary secure_urls
       default: [],
       validate: {
-        validator: (arr) => arr.length <= 3,
-        message: 'A maximum of 3 images is allowed per issue',
+        validator: (arr) => arr.length <= MAX_ISSUE_IMAGES,
+        message: `A maximum of ${MAX_ISSUE_IMAGES} images is allowed per issue`,
       },
     },
     reportedBy: {

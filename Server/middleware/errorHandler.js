@@ -2,6 +2,8 @@
 // Centralized Express error handler middleware.
 // Catches and formats error responses in the standard format.
 
+const { MAX_ISSUE_IMAGES } = require('../constants/issueLimits');
+
 const notFound = (req, res, next) => {
   const error = new Error(`Not Found - ${req.originalUrl}`);
   res.status(404);
@@ -39,7 +41,7 @@ const errorHandler = (error, req, res, next) => {
     if (error.code === 'LIMIT_FILE_SIZE') {
       message = 'Each image must be under 5 MB';
     } else if (error.code === 'LIMIT_FILE_COUNT' || error.code === 'LIMIT_UNEXPECTED_FILE') {
-      message = 'A maximum of 3 images is allowed per issue';
+      message = `A maximum of ${MAX_ISSUE_IMAGES} images is allowed per issue`;
     } else {
       message = error.message;
     }

@@ -2,19 +2,18 @@
 // and never written to disk. The buffer is streamed directly to Cloudinary in utils/uploadToCloudinary.js.
 
 const multer = require('multer');
+const { MAX_ISSUE_IMAGES } = require('../constants/issueLimits');
+const AppError = require('../utils/AppError');
 
 const ALLOWED_MIME_TYPES = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
 const MAX_FILE_SIZE_BYTES = 5 * 1024 * 1024; // 5 MB
-const MAX_FILES = 3;
+const MAX_FILES = MAX_ISSUE_IMAGES;
 
 const storage = multer.memoryStorage();
 
 const fileFilter = (req, file, cb) => {
   if (!ALLOWED_MIME_TYPES.includes(file.mimetype)) {
-    // Passing an Error here (rather than false with no error) surfaces a
-    // clear message through errorHandler.js instead of Multer silently
-    // dropping the file.
-    return cb(new multer.MulterError('LIMIT_UNEXPECTED_FILE', 'Only JPG, PNG, and WEBP images are allowed'));
+    return cb(new AppError('Only JPG, PNG, and WEBP images are allowed', 400));
   }
   cb(null, true);
 };

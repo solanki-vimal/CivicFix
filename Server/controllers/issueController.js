@@ -15,7 +15,7 @@ const Notification = require('../models/Notification');
 const EmailOutbox = require('../models/EmailOutbox');
 const AppError = require('../utils/AppError');
 const { resolveDepartmentForCategory } = require('./categoryController');
-const { uploadIssueImages } = require('../utils/uploadToCloudinary');
+const { uploadIssueImages, deleteIssueImages } = require('../utils/uploadToCloudinary');
 const { emitToIssueAdmins, emitToIssueRoom, emitToUser } = require('../config/socket');
 const { buildIssueStatusEmail } = require('../utils/sendEmail');
 const { sendSuccess } = require('../utils/apiResponse');
@@ -53,13 +53,14 @@ const createIssue = asyncHandler(async (req, res, next) => {
     return next(error); // AppError from resolveDepartmentForCategory (400)
   }
 
-  // req.files comes from the upload.array('images', 3) middleware in
+  // req.files comes from the upload.array('images', MAX_ISSUE_IMAGES) middleware in
   // issueRoutes.js — already validated for type/size/count by Multer.
-  const images = await uploadIssueImages(req.files);
+  const { urls: images, publicIds } = await uploadIssueImages(req.files);
 
-  const session = await mongoose.startSession();
+  let session;
   let issue;
   try {
+    session = await mongoose.startSession();
     await session.withTransaction(async () => {
       [issue] = await Issue.create(
         [{
@@ -81,8 +82,11 @@ const createIssue = asyncHandler(async (req, res, next) => {
         { session }
       );
     });
+  } catch (error) {
+    await deleteIssueImages(publicIds);
+    throw error;
   } finally {
-    await session.endSession();
+    if (session) await session.endSession();
   }
 
   // Admin dashboard: new issue counter increments live
