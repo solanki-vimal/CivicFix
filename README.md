@@ -217,9 +217,7 @@ Frontend features are tested manually in-browser against the real running backen
 
 ## Additional Backend Hardening
 
-These items were identified during a later server review and are not separate phases in the supplied plan:
-
-- Make user-role updates and department-head changes transactional.
+These items were identified during a later server review and are not separate phases in the supplied plan. User-role changes and their department-head synchronization now commit in one MongoDB transaction.
 
 Issue status transitions are enforced on the server and reflected in the issue-management form: pending → open/rejected; open → in progress/resolved/rejected; in progress → open/resolved/rejected; resolved or rejected → open.
 

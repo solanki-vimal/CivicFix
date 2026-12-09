@@ -78,61 +78,74 @@ const getUsers = asyncHandler(async (req, res, next) => {
 // @desc   Change a user's role (and department)
 // @route  PATCH /api/users/:id/role
 // @access Super Admin
-const updateUserRole = asyncHandler(async (req, res, next) => {
+const updateUserRole = asyncHandler(async (req, res) => {
   if (!mongoose.isValidObjectId(req.params.id)) {
-    return next(new AppError('Invalid user ID', 400));
-  }
-
-  const user = await User.findById(req.params.id);
-  if (!user) {
-    return next(new AppError('User not found', 404));
-  }
-
-  // Stops a super admin from demoting themselves and leaving the platform
-  // with nobody able to manage users.
-  if (String(user._id) === String(req.user._id)) {
-    return next(new AppError('You cannot change your own role', 400));
+    throw new AppError('Invalid user ID', 400);
   }
 
   const { role } = req.body;
-  let department = null;
+  const session = await mongoose.startSession();
+  let user;
 
-  if (role === 'staff' || role === 'dept_admin') {
-    const found = await Department.findById(req.body.department);
-    if (!found || !found.isActive) {
-      return next(new AppError('department must reference an existing, active department', 400));
-    }
-    department = found._id;
-  }
-  // citizen and super_admin never belong to a department, so it stays null.
+  try {
+    await session.withTransaction(async () => {
+      user = await User.findById(req.params.id).session(session);
+      if (!user) {
+        throw new AppError('User not found', 404);
+      }
 
-  user.role = role;
-  user.department = department;
-  await user.save();
+      // Stops a super admin from demoting themselves and leaving the platform
+      // with nobody able to manage users.
+      if (String(user._id) === String(req.user._id)) {
+        throw new AppError('You cannot change your own role', 400);
+      }
 
-  // Keep Department.headAdmin consistent with the new role:
-  // 1) anyone who used to head a department they no longer head is cleared;
-  await Department.updateMany(
-    { headAdmin: user._id, ...(role === 'dept_admin' ? { _id: { $ne: department } } : {}) },
-    { headAdmin: null }
-  );
-  // 2) a new dept admin becomes head only if the post is vacant — an existing
-  //    head isn't silently displaced.
-  if (role === 'dept_admin') {
-    await Department.updateOne({ _id: department, headAdmin: null }, { headAdmin: user._id });
+      let department = null;
+      if (role === 'staff' || role === 'dept_admin') {
+        const found = await Department.findOne({ _id: req.body.department, isActive: true }).session(session);
+        if (!found) {
+          throw new AppError('department must reference an existing, active department', 400);
+        }
+        department = found._id;
+      }
+
+      // The user role/department and every head-admin reference change commit
+      // together, so a failure cannot leave department leadership out of sync.
+      user.role = role;
+      user.department = department;
+      await user.save({ session });
+
+      await Department.updateMany(
+        { headAdmin: user._id, ...(role === 'dept_admin' ? { _id: { $ne: department } } : {}) },
+        { $set: { headAdmin: null } },
+        { session }
+      );
+
+      // A newly promoted department admin fills a vacant post without
+      // displacing a current head. The conditional update is race-safe.
+      if (role === 'dept_admin') {
+        await Department.updateOne(
+          { _id: department, headAdmin: null },
+          { $set: { headAdmin: user._id } },
+          { session }
+        );
+      }
+    });
+  } finally {
+    await session.endSession();
   }
 
   await user.populate('department', 'name');
   await refreshUserAdminRooms(user._id, user.role, user.department?._id || user.department);
 
   sendSuccess(res, {
-      _id: user._id,
-      name: user.name,
-      email: user.email,
-      role: user.role,
-      department: user.department || null,
-      isActive: user.isActive,
-    }, { message: 'Role updated' });
+    _id: user._id,
+    name: user.name,
+    email: user.email,
+    role: user.role,
+    department: user.department || null,
+    isActive: user.isActive,
+  }, { message: 'Role updated' });
 });
 
 // Activate or deactivate an account. A super admin cannot deactivate their
