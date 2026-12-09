@@ -18,6 +18,7 @@ const connectDB = require('./config/db');
 const { init: initSocket } = require('./config/socket');
 const { notFound, errorHandler } = require('./middleware/errorHandler');
 const { generalLimiter } = require('./middleware/rateLimiter');
+const verifyRequestOrigin = require('./middleware/verifyRequestOrigin');
 const { startEmailOutboxWorker } = require('./services/emailOutboxWorker');
 
 // Load Passport strategies (Local + Google) — must be required after passport itself
@@ -26,6 +27,8 @@ require('./config/passport');
 // Database will be connected during startServer() startup phase
 
 const app = express();
+const trustProxyHops = Number(process.env.TRUST_PROXY_HOPS ?? (process.env.NODE_ENV === 'production' ? 1 : 0));
+app.set('trust proxy', trustProxyHops);
 
 // ─── Middleware ───────────────────────────────────────────────────────────────
 
@@ -41,16 +44,25 @@ app.use(
   })
 );
 
+// CORS alone does not prevent cookie-authenticated cross-site form requests.
+app.use(verifyRequestOrigin);
+
 // Rate limiting on all routes (a stricter authLimiter gets applied to
 // auth-specific routes once they exist, in Week 2)
 app.use(generalLimiter);
+
+// Do not let browsers or shared intermediaries cache account-specific API data.
+app.use('/api', (req, res, next) => {
+  res.set('Cache-Control', 'no-store');
+  next();
+});
 
 // Cookie Parser is required to parse req.cookies.token for JWT auth
 app.use(cookieParser());
 
 // Body parsers
-app.use(express.json());
-app.use(express.urlencoded({ extended: true }));
+app.use(express.json({ limit: '100kb' }));
+app.use(express.urlencoded({ extended: true, limit: '20kb' }));
 
 // Passport is used only for its Local + Google strategies here — auth state
 // lives in the JWT cookie, not server-side, so passport.session() is skipped.

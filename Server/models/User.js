@@ -52,6 +52,20 @@ const userSchema = new mongoose.Schema(
       type: Boolean,
       default: true,
     },
+    // Bumped on password reset/logout so previously issued JWTs stop working.
+    tokenVersion: {
+      type: Number,
+      min: 0,
+      default: 0,
+    },
+    // Shared transaction write used to serialize changes to the active
+    // super-admin roster and prevent concurrent removal of every admin.
+    adminRosterVersion: {
+      type: Number,
+      min: 0,
+      default: 0,
+      select: false,
+    },
     lastLogin: {
       type: Date,
       default: null,
@@ -90,14 +104,11 @@ userSchema.index({ department: 1, role: 1 });
 
 // Hash the password before saving — only runs when password is new/changed,
 // and only when a password actually exists (skip for Google-only accounts).
-userSchema.pre('save', async function (next) {
-  if (!this.isModified('password') || !this.password) {
-    return next();
-  }
+userSchema.pre('save', async function () {
+  if (!this.isModified('password') || !this.password) return;
 
   const salt = await bcrypt.genSalt(10);
   this.password = await bcrypt.hash(this.password, salt);
-  next();
 });
 
 // Instance method used by the Passport local strategy at login.

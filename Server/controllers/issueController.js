@@ -375,7 +375,7 @@ const toggleUpvote = asyncHandler(async (req, res, next) => {
           const updatedIssue = await Issue.findByIdAndUpdate(
             issue._id,
             [{ $set: { upvoteCount: { $max: [0, { $subtract: [{ $ifNull: ['$upvoteCount', 0] }, 1] }] } } }],
-            { new: true, session }
+            { returnDocument: 'after', session, updatePipeline: true }
           ).select('upvoteCount');
           result = { upvoteCount: updatedIssue.upvoteCount, hasUpvoted: false };
         } else {
@@ -383,7 +383,7 @@ const toggleUpvote = asyncHandler(async (req, res, next) => {
           const updatedIssue = await Issue.findByIdAndUpdate(
             issue._id,
             { $inc: { upvoteCount: 1 } },
-            { new: true, session }
+            { returnDocument: 'after', session }
           ).select('upvoteCount');
           result = { upvoteCount: updatedIssue.upvoteCount, hasUpvoted: true };
 

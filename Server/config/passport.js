@@ -21,7 +21,9 @@ passport.use(
         }
 
         if (!user.isActive) {
-          return done(null, false, { message: 'This account has been deactivated' });
+          // Keep the response indistinguishable from an invalid password so
+          // login cannot be used to enumerate disabled accounts.
+          return done(null, false, { message: 'Invalid email or password' });
         }
 
         const isMatch = await user.comparePassword(password);

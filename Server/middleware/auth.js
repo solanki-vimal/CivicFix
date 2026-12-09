@@ -23,7 +23,11 @@ const protect = asyncHandler(async (req, res, next) => {
   // Reload the account on every protected request so role and active-state
   // changes take effect immediately, even while an older JWT is still valid.
   const user = await User.findById(decoded.id);
-  if (!user || !user.isActive) {
+  if (
+    !user ||
+    !user.isActive ||
+    (decoded.tokenVersion ?? 0) !== (user.tokenVersion || 0)
+  ) {
     throw new AppError('Not authorized, account is unavailable', 401);
   }
 

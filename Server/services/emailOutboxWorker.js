@@ -24,7 +24,7 @@ const claimNextEmail = async () => {
       ],
     },
     { $set: { status: 'processing', lockedAt: now } },
-    { new: true, sort: { nextAttemptAt: 1, createdAt: 1 } }
+    { returnDocument: 'after', sort: { nextAttemptAt: 1, createdAt: 1 } }
   );
 };
 

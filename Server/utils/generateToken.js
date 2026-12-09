@@ -15,22 +15,25 @@ const parseDurationToMs = (duration) => {
   return value * unitMs[match[2]];
 };
 
-const generateToken = (userId) =>
-  jwt.sign({ id: userId }, process.env.JWT_SECRET, {
+const generateToken = (userId, tokenVersion = 0) =>
+  jwt.sign({ id: userId, tokenVersion }, process.env.JWT_SECRET, {
     expiresIn: process.env.JWT_EXPIRES_IN,
   });
 
-const cookieOptions = () => ({
-  httpOnly: true,
-  secure: process.env.NODE_ENV === 'production',
-  sameSite: 'strict',
-  maxAge: parseDurationToMs(process.env.JWT_EXPIRES_IN),
-});
+const cookieOptions = () => {
+  const sameSite = (process.env.COOKIE_SAME_SITE || (process.env.NODE_ENV === 'production' ? 'none' : 'strict')).toLowerCase();
+  return {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === 'production' || sameSite === 'none',
+    sameSite,
+    maxAge: parseDurationToMs(process.env.JWT_EXPIRES_IN),
+  };
+};
 
 // Signs a token for the given user, sets the cookie, and sends the
 // standardized { success, data, message? } response body.
 const sendTokenResponse = (user, statusCode, res, message) => {
-  const token = generateToken(user._id);
+  const token = generateToken(user._id, user.tokenVersion || 0);
   res.cookie('token', token, cookieOptions());
 
   sendSuccess(res, {

@@ -22,6 +22,15 @@ const profileData = (user) => ({
   createdAt: user.createdAt,
 });
 
+const lockSuperAdminRoster = async (session) => {
+  const anchor = await User.findOneAndUpdate(
+    { role: 'super_admin', isActive: true },
+    { $inc: { adminRosterVersion: 1 } },
+    { session, returnDocument: 'after', sort: { _id: 1 } }
+  );
+  if (!anchor) throw new AppError('At least one active super admin must remain', 400);
+};
+
 const getMyProfile = asyncHandler(async (req, res) => {
   await req.user.populate('department', 'name');
   sendSuccess(res, profileData(req.user));
@@ -100,6 +109,16 @@ const updateUserRole = asyncHandler(async (req, res) => {
         throw new AppError('You cannot change your own role', 400);
       }
 
+      if (user.isActive && user.role === 'super_admin' && role !== 'super_admin') {
+        await lockSuperAdminRoster(session);
+        const remainingAdmins = await User.countDocuments({
+          _id: { $ne: user._id }, role: 'super_admin', isActive: true,
+        }).session(session);
+        if (remainingAdmins === 0) {
+          throw new AppError('At least one active super admin must remain', 400);
+        }
+      }
+
       let department = null;
       if (role === 'staff' || role === 'dept_admin') {
         const found = await Department.findOne({ _id: req.body.department, isActive: true }).session(session);
@@ -154,24 +173,31 @@ const updateUserStatus = asyncHandler(async (req, res, next) => {
   if (!mongoose.isValidObjectId(req.params.id)) {
     return next(new AppError('Invalid user ID', 400));
   }
-  const user = await User.findById(req.params.id);
-  if (!user) return next(new AppError('User not found', 404));
-
   const { isActive } = req.body;
-  if (!isActive && String(user._id) === String(req.user._id)) {
-    return next(new AppError('You cannot deactivate your own account', 400));
-  }
-  if (!isActive && user.role === 'super_admin' && user.isActive) {
-    const otherActiveAdmins = await User.countDocuments({
-      _id: { $ne: user._id }, role: 'super_admin', isActive: true,
+  const session = await mongoose.startSession();
+  let user;
+  try {
+    await session.withTransaction(async () => {
+      user = await User.findById(req.params.id).session(session);
+      if (!user) throw new AppError('User not found', 404);
+      if (!isActive && String(user._id) === String(req.user._id)) {
+        throw new AppError('You cannot deactivate your own account', 400);
+      }
+      if (!isActive && user.role === 'super_admin' && user.isActive) {
+        await lockSuperAdminRoster(session);
+        const otherActiveAdmins = await User.countDocuments({
+          _id: { $ne: user._id }, role: 'super_admin', isActive: true,
+        }).session(session);
+        if (otherActiveAdmins === 0) {
+          throw new AppError('At least one active super admin must remain', 400);
+        }
+      }
+      user.isActive = isActive;
+      await user.save({ session });
     });
-    if (otherActiveAdmins === 0) {
-      return next(new AppError('At least one active super admin must remain', 400));
-    }
+  } finally {
+    await session.endSession();
   }
-
-  user.isActive = isActive;
-  await user.save();
   if (!isActive) disconnectUserSockets(user._id);
   await user.populate('department', 'name');
   sendSuccess(res, {

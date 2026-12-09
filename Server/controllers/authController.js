@@ -69,7 +69,7 @@ const googleCallback = (req, res, next) => {
       user.lastLogin = new Date();
       await user.save();
 
-      const token = generateToken(user._id);
+      const token = generateToken(user._id, user.tokenVersion || 0);
       res.cookie('token', token, cookieOptions());
 
       res.redirect(process.env.CLIENT_URL);
@@ -86,6 +86,7 @@ const logout = asyncHandler(async (req, res) => {
   const clearOptions = cookieOptions();
   delete clearOptions.maxAge;
   res.clearCookie('token', clearOptions);
+  await User.updateOne({ _id: req.user._id }, { $inc: { tokenVersion: 1 } });
   disconnectUserSockets(req.user._id);
   sendSuccess(res, null, { message: 'Logged out' });
 });
@@ -151,7 +152,9 @@ const resetPassword = asyncHandler(async (req, res, next) => {
   user.password = req.body.password;
   user.resetPasswordToken = null;
   user.resetPasswordExpires = null;
+  user.tokenVersion = (user.tokenVersion || 0) + 1;
   await user.save();
+  disconnectUserSockets(user._id);
 
   sendSuccess(res, null, { message: 'Password updated successfully' });
 });

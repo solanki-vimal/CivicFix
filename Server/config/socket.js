@@ -36,8 +36,12 @@ const init = (httpServer) => {
 
     try {
       const decoded = jwt.verify(token, process.env.JWT_SECRET);
-      const user = await User.findById(decoded.id).select('_id role department isActive');
-      if (!user || !user.isActive) return next(new Error('Authentication required'));
+      const user = await User.findById(decoded.id).select('_id role department isActive tokenVersion');
+      if (
+        !user ||
+        !user.isActive ||
+        (decoded.tokenVersion ?? 0) !== (user.tokenVersion || 0)
+      ) return next(new Error('Authentication required'));
 
       socket.data.user = {
         id: String(user._id),

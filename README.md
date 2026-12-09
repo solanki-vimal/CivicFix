@@ -109,8 +109,9 @@ Errors use `{ success: false, message }`; internal stack traces are kept in serv
 
 **Server** — see `Server/.env.example` for the full list. `config/index.js` validates core settings and the selected email provider at startup:
 
-- `PORT`, `NODE_ENV`, `CLIENT_URL`, `MONGO_URI`
+- `PORT`, `NODE_ENV`, `CLIENT_URL`, `MONGO_URI`, `TRUST_PROXY_HOPS`
 - `JWT_SECRET`, `JWT_EXPIRES_IN`
+- `COOKIE_SAME_SITE` (`strict` locally; `none` by default in production for separately hosted Vercel/Render origins)
 - `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_CALLBACK_URL`
 - `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`
 - `EMAIL_PROVIDER` (`resend` or `brevo`), the matching provider API key, and `EMAIL_FROM_ADDRESS`
@@ -119,6 +120,8 @@ Errors use `{ success: false, message }`; internal stack traces are kept in serv
 
 - `VITE_API_BASE_URL` (default `http://localhost:5000/api`)
 - `VITE_SOCKET_URL` (default `http://localhost:5000`)
+
+For Render, use `TRUST_PROXY_HOPS=1` so rate limits use the originating client IP. Set `CLIENT_URL` to the exact frontend origin with HTTPS and no trailing slash, and set the Google OAuth callback to the HTTPS backend URL. Production also requires a JWT secret of at least 32 characters. Cross-site cookies require `SameSite=None; Secure`; browsers that block third-party cookies may still reject cookies between the default `vercel.app` and `onrender.com` domains, so a shared custom site such as `app.example.com` and `api.example.com` is preferred.
 
 ---
 
