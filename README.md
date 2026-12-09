@@ -69,11 +69,20 @@ React-Leaflet powers issue maps; Recharts powers the admin dashboards. The servi
 
 Backend and frontend run as two separate processes, in two terminals.
 
+Create each local environment file from its template, then fill the required
+server credentials and provider keys before starting the backend. The client
+template contains only public API URLs; do not put secrets in `Client/.env`.
+In PowerShell, from the repository root:
+
+```powershell
+Copy-Item Server/.env.example Server/.env
+Copy-Item Client/.env.example Client/.env
+```
+
 **Backend:**
 ```bash
 cd Server
 npm install
-cp .env.example .env   # then fill in your own values
 npm run dev
 ```
 Starts on `http://localhost:5000` (or the `PORT` you set in `.env`). Confirm it's running:
@@ -122,6 +131,17 @@ Errors use `{ success: false, message }`; internal stack traces are kept in serv
 - `VITE_SOCKET_URL` (default `http://localhost:5000`)
 
 For Render, use `TRUST_PROXY_HOPS=1` so rate limits use the originating client IP. Set `CLIENT_URL` to the exact frontend origin with HTTPS and no trailing slash, and set the Google OAuth callback to the HTTPS backend URL. Production also requires a JWT secret of at least 32 characters. Cross-site cookies require `SameSite=None; Secure`; browsers that block third-party cookies may still reject cookies between the default `vercel.app` and `onrender.com` domains, so a shared custom site such as `app.example.com` and `api.example.com` is preferred.
+
+### Deployment setup (Vercel + Render)
+
+The repository includes `Client/vercel.json` for client-side route refreshes and a root `render.yaml` Blueprint for the API. In Vercel, import the repository and set the project root to `Client`; use the Vite build (`npm run build`) and output directory (`dist`). Set these Vercel environment variables for Production (and Preview if you want previews to use the API):
+
+- `VITE_API_BASE_URL=https://<your-render-service>.onrender.com/api`
+- `VITE_SOCKET_URL=https://<your-render-service>.onrender.com`
+
+In Render, create a Blueprint from the repository root and provide the `sync: false` values prompted by the Blueprint. Set `MONGO_URI` to the Atlas URI for the presentation database, and set `CLIENT_URL` to the exact Vercel production origin. After the Render service is created, set `GOOGLE_CALLBACK_URL` to `https://<your-render-service>.onrender.com/api/auth/google/callback` and add the same URL to the Google OAuth client's authorized redirect URIs. The Blueprint selects Brevo; provide its API key and a verified sender address. Then update the Vercel variables with the actual Render URL and redeploy the frontend.
+
+Do not set `PORT` manually in Render; the platform supplies it. The Blueprint uses Render's free web service plan, which sleeps when idle. Replace it with a paid plan if you later need an always-on demo.
 
 ---
 
